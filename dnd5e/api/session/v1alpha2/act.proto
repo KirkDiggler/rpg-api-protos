@@ -132,6 +132,9 @@ message Act {
     // interact is a thing done to a prop, as this recipient perceived it
     // (rpg-project#959): seen, not heard.
     InteractAct interact = 42;
+    // show is something shown on the recipient's own screen: a fade out,
+    // words, or a fade back in (rpg-project#989).
+    ShowAct show = 43;
   }
 }
 
@@ -463,10 +466,41 @@ message RelocateAct {
   // observer; a client never branches a rule on it.
   string cause = 4;
   // words are the authored words the mover is told, verbatim. Always set in
-  // the mover's own version; EMPTY for every other recipient.
+  // the mover's own version, and empty when the words are shown by a ShowAct
+  // beside it; EMPTY for every other recipient.
   string words = 5;
   // end is which end of the relocation this recipient perceived. Always set.
   RelocateEnd end = 6;
+}
+
+// ShowKind is what a member's own screen is shown (rpg-project#989).
+enum ShowKind {
+  // SHOW_KIND_UNSPECIFIED is never set on a well-formed ShowAct.
+  SHOW_KIND_UNSPECIFIED = 0;
+  // SHOW_KIND_FADE_OUT is the screen fading to black.
+  SHOW_KIND_FADE_OUT = 1;
+  // SHOW_KIND_WORDS is words shown on the screen.
+  SHOW_KIND_WORDS = 2;
+  // SHOW_KIND_FADE_IN is the screen fading back in.
+  SHOW_KIND_FADE_IN = 3;
+}
+
+// ShowAct is something shown on one member's own screen: it fades out, shows
+// words, or fades back in (rpg-project#989). It is told to that member alone
+// and is never shared with their party: it is their screen, not something
+// perceived. The pieces of one authored effect arrive as separate acts in the
+// order the author wrote them (a fade out, words, the member's own
+// RelocateAct, a fade in); a client plays them in that order.
+message ShowAct {
+  // member is whose screen it is. Always set, and always the recipient.
+  Party member = 1;
+  // show is what the screen is shown. Always set.
+  ShowKind show = 2;
+  // words is the words shown, as the author wrote them. Set for
+  // SHOW_KIND_WORDS only; EMPTY for a fade.
+  string words = 3;
+  // cause is the authored thing that shows it, as a full ref. Always set.
+  string cause = 4;
 }
 
 // InteractAct is a thing done to a prop, as one recipient perceived it

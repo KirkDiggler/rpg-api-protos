@@ -769,7 +769,8 @@ message GetStatusWordsResponse {
 // StatusWord is one word a status effect may be written with. Mirrors the
 // rules' `status.Word`. `shape`, `place`, `written_in` and `holds` are open
 // strings owned by the engine, never enums, so a rules release that adds one
-// needs no proto release.
+// needs no proto release. A status must write `name`, then `changes`,
+// `when_given`, or both; `maintenance` and `again` go with `changes`.
 message StatusWord {
   // The word as authored ("changes", "cannot", "ends_on").
   string word = 1;
@@ -794,8 +795,9 @@ message StatusWord {
   // holds "when" words); empty for every other word. An open string owned by
   // the engine.
   string holds = 7;
-  // True when a status must write this word (name, changes, maintenance,
-  // again). False for a word that may be left out.
+  // True when every status must write this word (today only name). A word
+  // that goes with another says so in required_with. False for a word that
+  // may be left out.
   bool required = 8;
   // True for a word that is written beside another word in the same entry
   // and narrows it, rather than being an entry of its own. Today only `when`:
@@ -807,6 +809,11 @@ message StatusWord {
   repeated string when = 10;
   // The limits of a number word. Unset when the word is not a number.
   StatusNumberBounds bounds = 11;
+  // The word whose presence makes this one required and whose absence
+  // refuses it ("changes" for `maintenance` and `again`: a status writes them
+  // exactly when it writes `changes`). Empty for a word that does not depend
+  // on another. An open string owned by the engine.
+  string required_with = 12;
 }
 
 // StatusWordValue is one value a choice word may take. Mirrors the rules'

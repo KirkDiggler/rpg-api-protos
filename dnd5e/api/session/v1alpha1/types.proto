@@ -1853,11 +1853,14 @@ message SpeakOption {
   // (rpg-project#924), the same id SpeakAddress.interaction_id names. Empty
   // when the line reads no interaction; a client never branches on it.
   string interaction_id = 7;
-  // The revision of that interaction this line was offered at
-  // (rpg-project#924). Opaque to the client and echoed verbatim on
-  // SpeakRequest.revision, so a reply from a menu the conversation has moved
-  // past is refused with nothing spent. Starts at 1 on every interaction; 0
-  // means the line reads no interaction.
+  // The revision this line was offered at. Opaque to the client and echoed
+  // verbatim on SpeakRequest.revision, so a reply from a menu that is no
+  // longer current is refused with nothing spent (rpg-project#924,
+  // rpg-project#989). For a line that reads an interaction it is that
+  // interaction's revision, starting at 1. For a line said to a creature that
+  // reads none it is never 0: it changes exactly when what that creature has
+  // noted about the asker changes. 0 only on a line said to a prop that reads
+  // no interaction.
   uint64 revision = 8;
   // The member id of the speaker whose waiting roll holds this line
   // (rpg-project#924). Set only when `pending` is true AND this viewer can

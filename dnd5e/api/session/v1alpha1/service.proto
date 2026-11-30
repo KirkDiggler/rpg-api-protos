@@ -1069,11 +1069,12 @@ message SpeakRequest {
   // is refused INVALID_ARGUMENT.
   string option_id = 5;
   // The revision the picked line was offered at, verbatim from
-  // SpeakOption.revision (rpg-project#924). For a line that reads an
-  // interaction, a revision that is not the interaction's revision now is
-  // refused and nothing is spent, rolled or reserved; the caller refreshes the
-  // offer. Zero on such a line is refused the same way. A line that reads no
-  // interaction ignores it.
+  // SpeakOption.revision (rpg-project#924, rpg-project#989). A revision that
+  // is not the line's revision now is refused ABORTED and nothing is spent,
+  // rolled or reserved; the caller refreshes the offer. For a line that reads
+  // an interaction, zero is refused the same way. For a line said to a
+  // creature that reads none, zero is not checked: the reply is judged as
+  // things are now, which is how the answer to a paused roll comes back.
   uint64 revision = 6;
 }
 

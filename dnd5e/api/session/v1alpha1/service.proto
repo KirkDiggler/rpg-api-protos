@@ -831,11 +831,10 @@ message ReactRequest {
 message ReactResponse {
   SaveReport saved = 1;
   DeliveryReport delivery = 2;
-  // True when the answered roll had been walked away from (rpg-project#938):
-  // the roll was settled as rolled, with the held benefit declined and
-  // unspent, whatever answer was sent. The client tells the player their roll
-  // stood and their die was kept. False on every ordinary answer.
-  bool roll_kept = 3;
+  // DEPRECATED: whether an answered roll had been walked away from; nothing sets
+  // it since the old conversation was retired (rpg-project#989), and a client
+  // must not read it.
+  bool roll_kept = 3 [deprecated = true];
 }
 
 // IntimidateRequest threatens one creature that can see the member do it: the
@@ -1837,8 +1836,7 @@ message SearchResponse {
 // EXACTLY ONE OF `target` (a person in the world, as before) AND `prop` IS
 // SET. With `prop`, `option_id` is required and `range` is not read: a thing
 // done is measured as a line is. Its refusals are Speak's for a prop: an
-// option not offered, a prop this actor is not shown, a stale revision, a
-// thing pending on another's waiting roll.
+// option not offered, a prop this actor is not shown, a stale revision.
 message InteractRequest {
   string session = 1;
   // The reaching player. Bound to the authenticated caller by the host, the

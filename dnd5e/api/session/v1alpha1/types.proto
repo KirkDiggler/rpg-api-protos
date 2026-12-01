@@ -355,11 +355,10 @@ enum ShortfallReason {
   // offer a row that resolves to nothing. Never set on a declaration that
   // carries at least one available SpeakOption.
   SHORTFALL_REASON_NO_OPTION = 9;
-  // The Speak line waits on a speaker's roll (rpg-project#924): another checked
-  // line on the same interaction holds it until that roll is decided. See
-  // SpeakOption.pending. Waiting IS what helps here; the line frees itself
-  // once the waiting roll is decided.
-  SHORTFALL_REASON_LINE_RESERVED = 10;
+  // DEPRECATED: a Speak line once waited on a speaker's roll; nothing sets
+  // this value since the old conversation was retired (rpg-project#989), and a
+  // client must not read it.
+  SHORTFALL_REASON_LINE_RESERVED = 10 [deprecated = true];
 }
 
 // Currency names which of a turn's budgets a NO_BUDGET shortfall ran out of.
@@ -1563,13 +1562,9 @@ message Declaration {
   // Speak row means no target offered anything, and `why` then says
   // SHORTFALL_REASON_NO_OPTION.
   repeated SpeakOption speak_options = 23;
-  // The guard addressing this member, when one is (rpg-project#923). Present
-  // only on a VERB_SPEAK declaration in the addressed member's own menu while
-  // a guard's address on a shared interaction stands; absent in every other
-  // member's menu, on every other verb, and once the address lapses. The
-  // client opens the reply panel on `guard_member_id` without a Speak click.
-  // Information only: it grants nothing, and Speak is validated as before.
-  SpeakAddress address = 24;
+  // DEPRECATED: the guard addressing this member; nothing sets it since the old
+  // conversation was retired (rpg-project#989), and a client must not read it.
+  SpeakAddress address = 24 [deprecated = true];
   // The things this actor could do to props, one row per (prop, option)
   // (rpg-project#959). Present only on a VERB_SPEAK declaration, beside
   // speak_options; empty for every other verb. A thing to do is seen and not
@@ -1849,31 +1844,25 @@ message SpeakOption {
   // Why the option is unavailable. SHORTFALL_REASON_UNSPECIFIED when
   // `available` is true; never UNSPECIFIED when it is false.
   ShortfallReason shortfall = 6;
-  // Opaque id of the shared interaction this line reads or advances
-  // (rpg-project#924), the same id SpeakAddress.interaction_id names. Empty
-  // when the line reads no interaction; a client never branches on it.
-  string interaction_id = 7;
+  // DEPRECATED: the id of the shared interaction this line read; nothing sets
+  // it since the old conversation was retired (rpg-project#989), and a client
+  // must not read it.
+  string interaction_id = 7 [deprecated = true];
   // The revision this line was offered at. Opaque to the client and echoed
   // verbatim on SpeakRequest.revision, so a reply from a menu that is no
   // longer current is refused with nothing spent (rpg-project#924,
-  // rpg-project#989). For a line that reads an interaction it is that
-  // interaction's revision, starting at 1. For a line said to a creature that
-  // reads none it is never 0: it changes exactly when what that creature has
-  // noted about the asker changes. 0 only on a line said to a prop that reads
-  // no interaction.
+  // rpg-project#989). It is the note revision of what the creature has noted
+  // about the speaker: it is never 0, and it changes exactly when that
+  // note changes. 0 only on a line said to a prop.
   uint64 revision = 8;
-  // The member id of the speaker whose waiting roll holds this line
-  // (rpg-project#924). Set only when `pending` is true AND this viewer can
-  // perceive that speaker; it may be empty while `pending` is true, so naming
-  // the holder never leaks a member the viewer cannot perceive. A client keys
-  // the waiting state on `pending`, never on this field.
-  string pending_on_member_id = 9;
-  // True when a speaker's waiting roll holds this line (rpg-project#924).
-  // Set for every viewer, whether or not they can perceive the holder. When
-  // true, the line is shown as waiting and must not be sent: Speak refuses it
-  // rather than speak over the waiting roll. Independent of `available`, which
-  // keeps answering its own question.
-  bool pending = 10;
+  // DEPRECATED: the member whose waiting roll held this line; nothing sets it
+  // since the old conversation was retired (rpg-project#989), and a client
+  // must not read it.
+  string pending_on_member_id = 9 [deprecated = true];
+  // DEPRECATED: whether a waiting roll held this line; nothing sets it since
+  // the old conversation was retired (rpg-project#989), and a client must not
+  // read it.
+  bool pending = 10 [deprecated = true];
 }
 
 // InteractOption is one thing to do on a prop (rpg-project#959): seen, not
@@ -1902,27 +1891,29 @@ message InteractOption {
   // only and the client words it: the session's shortfall text does not
   // travel, as for speak options.
   ShortfallReason shortfall = 5;
-  // As SpeakOption.interaction_id: empty when the thing touches no
-  // interaction.
-  string interaction_id = 6;
+  // DEPRECATED: the id of the shared interaction this thing touched; nothing
+  // sets it since the old conversation was retired (rpg-project#989), and a
+  // client must not read it.
+  string interaction_id = 6 [deprecated = true];
   // As SpeakOption.revision: opaque, echoed verbatim on
-  // InteractRequest.revision; 0 means the thing touches no interaction.
+  // InteractRequest.revision.
   uint64 revision = 7;
-  // As SpeakOption.pending_on_member_id: set only when `pending` is true and
-  // this viewer may be told who holds it; may be empty while `pending` is
-  // true.
-  string pending_on_member_id = 8;
-  // As SpeakOption.pending: true when a waiting roll holds this thing; it is
-  // shown as waiting and must not be sent. A client keys the waiting state on
-  // this field.
-  bool pending = 9;
+  // DEPRECATED: the member whose waiting roll held this thing; nothing sets it
+  // since the old conversation was retired (rpg-project#989), and a client
+  // must not read it.
+  string pending_on_member_id = 8 [deprecated = true];
+  // DEPRECATED: whether a waiting roll held this thing; nothing sets it since
+  // the old conversation was retired (rpg-project#989), and a client must not
+  // read it.
+  bool pending = 9 [deprecated = true];
 }
 
-// SpeakAddress names the guard who is addressing a member and the shared
-// interaction the address belongs to (rpg-project#923). It rides
-// Declaration.address on the addressed member's Speak row, beside the
-// speak_options that row already carries, so the reply panel has one source.
+// DEPRECATED: SpeakAddress named the guard addressing a member and the shared
+// interaction the address belonged to; nothing sets it since the old
+// conversation was retired (rpg-project#989), and a client must not read it.
 message SpeakAddress {
+  option deprecated = true;
+
   // The member id of the guard doing the addressing, the same id a
   // SpeakOption.member_id names. Always set on a present address.
   string guard_member_id = 1;

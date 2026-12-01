@@ -126,9 +126,9 @@ message Act {
     // relocate is a member set down at a place without walking, as this
     // recipient perceived it (rpg-project#925).
     RelocateAct relocate = 40;
-    // arrest is a party arrested, as this recipient perceived it
-    // (rpg-project#925). Family FAMILY_STATE.
-    ArrestAct arrest = 41;
+    // DEPRECATED: a party arrested; nothing sets it since the old conversation
+    // was retired (rpg-project#989), and a client must not read it.
+    ArrestAct arrest = 41 [deprecated = true];
     // interact is a thing done to a prop, as this recipient perceived it
     // (rpg-project#959): seen, not heard.
     InteractAct interact = 42;
@@ -461,8 +461,7 @@ message RelocateAct {
   // the destination; absent is never to be read as the cell [0,0] (the zero
   // position).
   Position to = 3;
-  // cause is the full ref of what relocated the member, verbatim, for example
-  // an arrest's consequence ref. Always set. The client words it for an
+  // cause is the full ref of what relocated the member, verbatim. Always set. The client words it for an
   // observer; a client never branches a rule on it.
   string cause = 4;
   // words are the authored words the mover is told, verbatim. Always set in
@@ -550,14 +549,11 @@ message InteractAct {
   Roll roll = 8;
 }
 
-// ArrestAct is a party arrested (rpg-project#925): the members taken, as THIS
-// recipient perceived them taken, and the cell region they are to be held in.
-// Per recipient, under FAMILY_STATE. It names no arresting guard.
-//
-// WHO IS WANTED IS NEVER ON THE WIRE. The guards' memory of a member they mean
-// to arrest on sight is theirs alone, and this act has no field that could
-// carry it.
+// DEPRECATED: ArrestAct was a party arrested; nothing sets it since the old
+// conversation was retired (rpg-project#989), and a client must not read it.
 message ArrestAct {
+  option deprecated = true;
+
   // interaction is the id of the conversation whose outcome arrested (the
   // castle's front gate, for example). Opaque; a client never branches on it.
   string interaction = 1;

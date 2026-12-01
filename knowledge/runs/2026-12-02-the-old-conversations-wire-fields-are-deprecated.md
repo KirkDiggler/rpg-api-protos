@@ -5,7 +5,7 @@ Slice [rpg-project#1398](https://github.com/KirkDiggler/rpg-project/issues/1398)
 ## Shipped
 
 - Nine fields, one enum value and two messages marked deprecated, nothing removed or renumbered — [rpg-project#1398](https://github.com/KirkDiggler/rpg-project/issues/1398).
-- Comments that name the old way reworded on the option revisions, `InteractRequest`, `RelocateAct.cause` and the who-words — [rpg-project#1398](https://github.com/KirkDiggler/rpg-project/issues/1398).
+- Comments that name the old way reworded on the option revisions, `InteractRequest`, `RelocateAct.cause`, the who-words, `SpeakRequest.revision`, `InteractRequest.revision`, the `RelocateAct` message comment and the `InteractOption` header — [rpg-project#1398](https://github.com/KirkDiggler/rpg-project/issues/1398).
 
 ## Decided
 
@@ -14,8 +14,9 @@ Slice [rpg-project#1398](https://github.com/KirkDiggler/rpg-project/issues/1398)
 
 ## Found
 
-- The `SpeakRequest.revision` and `InteractRequest.revision` comments still describe an interaction's revision, and Design 4 does not list them; left untouched — [gap](https://github.com/KirkDiggler/rpg-project/issues/1398#issuecomment-7325956701).
-- The `RelocateAct` message comment still gives an arrest as its example, and Design 4 does not list it; left untouched — [gap](https://github.com/KirkDiggler/rpg-project/issues/1398#issuecomment-7325957504).
+- The `SpeakRequest.revision` and `InteractRequest.revision` comments still described an interaction's revision, and Design 4 did not list them; the amendment answered the gap and both comments now say what `SpeakOption.revision` says — [amendment](https://github.com/KirkDiggler/rpg-project/issues/1398#issuecomment-7325989374), [gap](https://github.com/KirkDiggler/rpg-project/issues/1398#issuecomment-7325956701).
+- The `RelocateAct` message comment gave an arrest as its example; the amendment answered the gap and the example is now a status that moves the one who has it — [amendment](https://github.com/KirkDiggler/rpg-project/issues/1398#issuecomment-7325989374), [gap](https://github.com/KirkDiggler/rpg-project/issues/1398#issuecomment-7325957504).
+- The `InteractOption` header comment said a thing "holds a conversation, waits on a roll"; found by the F2 re-grep the amendment asked for and reworded — [amendment](https://github.com/KirkDiggler/rpg-project/issues/1398#issuecomment-7325989374).
 - `deprecated = true` lines across the three files went from 20 to 32 — [rpg-project#1398](https://github.com/KirkDiggler/rpg-project/issues/1398).
 
 ## Mistaken

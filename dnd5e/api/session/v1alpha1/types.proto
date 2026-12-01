@@ -1869,8 +1869,7 @@ message SpeakOption {
 // heard. It rides Declaration.interact_options as the menu and comes back as
 // prop plus option_id and revision on InteractRequest. Every field after
 // `line`'s counterpart means what SpeakOption's field of the same name means:
-// a thing to do holds a conversation, waits on a roll and goes stale exactly
-// as a line does.
+// a thing to do goes stale exactly as a line does.
 message InteractOption {
   // The placed prop id that offers it. Always set, and always a prop this
   // member is shown: a hidden thing is never offered.

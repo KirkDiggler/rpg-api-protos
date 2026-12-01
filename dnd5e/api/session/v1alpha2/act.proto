@@ -444,8 +444,8 @@ enum RelocateEnd {
   RELOCATE_END_ARRIVED = 3;
 }
 
-// RelocateAct is a member set down at a place without walking: taken away
-// under arrest, say (rpg-project#925). There is no path; the member leaves one
+// RelocateAct is a member set down at a place without walking: carried off
+// by a status that moves the one who has it, say (rpg-project#925). There is no path; the member leaves one
 // place and is at another. Each recipient receives only the end it saw, and a
 // recipient who saw neither end receives nothing.
 message RelocateAct {

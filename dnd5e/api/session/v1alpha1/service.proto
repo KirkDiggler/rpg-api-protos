@@ -831,11 +831,10 @@ message ReactRequest {
 message ReactResponse {
   SaveReport saved = 1;
   DeliveryReport delivery = 2;
-  // True when the answered roll had been walked away from (rpg-project#938):
-  // the roll was settled as rolled, with the held benefit declined and
-  // unspent, whatever answer was sent. The client tells the player their roll
-  // stood and their die was kept. False on every ordinary answer.
-  bool roll_kept = 3;
+  // DEPRECATED: whether an answered roll had been walked away from; nothing sets
+  // it since the old conversation was retired (rpg-project#989), and a client
+  // must not read it.
+  bool roll_kept = 3 [deprecated = true];
 }
 
 // IntimidateRequest threatens one creature that can see the member do it: the
@@ -1069,12 +1068,10 @@ message SpeakRequest {
   // is refused INVALID_ARGUMENT.
   string option_id = 5;
   // The revision the picked line was offered at, verbatim from
-  // SpeakOption.revision (rpg-project#924, rpg-project#989). A revision that
-  // is not the line's revision now is refused ABORTED and nothing is spent,
-  // rolled or reserved; the caller refreshes the offer. For a line that reads
-  // an interaction, zero is refused the same way. For a line said to a
-  // creature that reads none, zero is not checked: the reply is judged as
-  // things are now, which is how the answer to a paused roll comes back.
+  // SpeakOption.revision (rpg-project#924, rpg-project#989): the revision of
+  // what the creature has noted about the speaker, as the line was offered. A
+  // reply at an older revision is refused ABORTED as stale and nothing is
+  // spent; the caller refreshes the offer.
   uint64 revision = 6;
 }
 
@@ -1837,8 +1834,7 @@ message SearchResponse {
 // EXACTLY ONE OF `target` (a person in the world, as before) AND `prop` IS
 // SET. With `prop`, `option_id` is required and `range` is not read: a thing
 // done is measured as a line is. Its refusals are Speak's for a prop: an
-// option not offered, a prop this actor is not shown, a stale revision, a
-// thing pending on another's waiting roll.
+// option not offered, a prop this actor is not shown, a stale revision.
 message InteractRequest {
   string session = 1;
   // The reaching player. Bound to the authenticated caller by the host, the
@@ -1856,9 +1852,8 @@ message InteractRequest {
   // `prop`; ignored without it.
   string option_id = 6;
   // The revision the thing was offered at, verbatim from
-  // InteractOption.revision. For a thing that touches an interaction, any
-  // other revision is refused and nothing is spent; a thing that touches no
-  // interaction ignores it.
+  // InteractOption.revision. A thing done on a prop is offered at revision 0,
+  // and no stale check is made on it.
   uint64 revision = 7;
 }
 

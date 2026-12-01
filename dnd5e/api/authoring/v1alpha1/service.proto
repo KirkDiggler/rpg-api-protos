@@ -1168,7 +1168,7 @@ message MachineWhoWord {
   // The word as authored, or as the read-back names it: "spoken_to",
   // "carriers_who_witnessed", "party_in_sight", "speaker", "the_speaker",
   // "the_walker", "the_one_named", "anyone", and the engine's own
-  // "the_arresting", "the_taken", "the_gone".
+  // "the_gone".
   string word = 1;
   // The part it plays in a note: "taker" (who comes to note it), "about"
   // (whom a given note is about) or "read" (whom a read asks about). An
@@ -1178,8 +1178,7 @@ message MachineWhoWord {
   // A few plain words for it ("the one the line is said to").
   string label = 3;
   // Where it is written: "give.to", "give.about", "give.heard_by",
-  // "requires", "pass", "noted:", "noted.anyone:", or "engine" for a word
-  // only the engine's own grants (an arrest, a jail, a seizure) use.
+  // "requires", "pass", "noted:" or "noted.anyone:".
   string allowed_in = 4;
   // How a taker comes by the note, in the engine's own word: "judgement" or
   // "heard"; empty for a word that takes nothing (plays "about" or "read").

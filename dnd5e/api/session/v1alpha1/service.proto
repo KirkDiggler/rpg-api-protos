@@ -1852,9 +1852,8 @@ message InteractRequest {
   // `prop`; ignored without it.
   string option_id = 6;
   // The revision the thing was offered at, verbatim from
-  // InteractOption.revision: the revision of what the creature has noted about
-  // the speaker, as the thing was offered. A reply at an older revision is
-  // refused as stale and nothing is spent.
+  // InteractOption.revision. A thing done on a prop is offered at revision 0,
+  // and no stale check is made on it.
   uint64 revision = 7;
 }
 

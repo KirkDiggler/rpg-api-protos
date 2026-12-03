@@ -4,6 +4,7 @@ package dnd5e.api.session.v1alpha1;
 
 import "dnd5e/api/session/v1alpha1/events.proto";
 import "dnd5e/api/session/v1alpha1/types.proto";
+import "dnd5e/api/session/v1alpha2/table.proto";
 
 option go_package = "github.com/KirkDiggler/rpg-api-protos/gen/go/dnd5e/api/session/v1alpha1;sessionpb";
 option java_multiple_files = true;
@@ -2329,6 +2330,91 @@ message WaitResponse {
 }
 
 // =============================================================================
+// Game tables
+// =============================================================================
+
+// TableMoveRequest is one move at a game table, as `member` (rpg-project#1458).
+// Mirrors session.TableMoveInput. The table answers with the whole table; every
+// seat, the mover included, learns each step from its TableStepAct acts.
+message TableMoveRequest {
+  string session = 1;
+  // Who moves. Bound to the authenticated caller by the host, the same
+  // acting-as law every verb keeps.
+  string member = 2;
+  // The table, verbatim from GameTable.id.
+  string table_id = 3;
+  // The move. Exactly one arm must be set; an unset move is refused
+  // INVALID_ARGUMENT, never read as a default move.
+  oneof move {
+    // sit takes the next seat at the table, beside a guard seated there.
+    TableSit sit = 10;
+    // leave gets up from the table; mid-hand, the stake stays in the pot.
+    TableLeave leave = 11;
+    // sit_out asks not to be dealt in from the next deal, or to be dealt in
+    // again.
+    TableSitOut sit_out = 12;
+    // deal opens the next hand.
+    TableDeal deal = 13;
+    // roll rolls the mover's unkept dice.
+    TableRoll roll = 14;
+    // keep keeps dice from the faces showing.
+    TableKeep keep = 15;
+  }
+}
+
+// TableSit takes the next seat. It carries nothing: the mover and the table
+// say everything.
+message TableSit {}
+
+// TableLeave gets up from the table. It carries nothing.
+message TableLeave {}
+
+// TableSitOut asks not to be dealt in, or to be dealt in again. It takes effect
+// at the next deal.
+message TableSitOut {
+  // out is true to sit out, false to be dealt in again.
+  bool out = 1;
+}
+
+// TableDeal opens the next hand. It carries nothing: who is dealt in is the
+// table's to decide.
+message TableDeal {}
+
+// TableRoll rolls the mover's unkept dice. It carries nothing: the server
+// rolls.
+message TableRoll {}
+
+// TableKeep keeps dice from the faces showing.
+message TableKeep {
+  // picks are indexes into the mover's TableHandSeat.rolled, from 0, in the
+  // order kept.
+  repeated int32 picks = 1;
+}
+
+// TableMoveResponse is the table after the move, and the seam's two reports.
+message TableMoveResponse {
+  // table is the whole table after the move.
+  dnd5e.api.session.v1alpha2.GameTable table = 1;
+  // S6's law, kept by every mutating verb at this seam.
+  SaveReport saved = 2;
+  DeliveryReport delivery = 3;
+}
+
+// ListTablesRequest reads every game table of the run, as `member`.
+message ListTablesRequest {
+  string session = 1;
+  // Who reads. Bound to the authenticated caller by the host, the same
+  // acting-as law every verb keeps.
+  string member = 2;
+}
+
+// ListTablesResponse is every game table of the run.
+message ListTablesResponse {
+  // tables are every table of the run; empty when the run has none.
+  repeated dnd5e.api.session.v1alpha2.GameTable tables = 1;
+}
+
+// =============================================================================
 // Stream
 // =============================================================================
 
@@ -2493,6 +2579,16 @@ service SessionService {
   // arrives as a STAY act naming the waiter with cause encounter:intent:wait,
   // and whatever the round brought arrives as its own acts.
   rpc Wait(WaitRequest) returns (WaitResponse);
+
+  // TableMove makes one move at a game table, as `member` (rpg-project#1458):
+  // sit, leave, sit out or in, deal, roll or keep. The response is the whole
+  // table after the move; each step reaches every seat as a TableStepAct
+  // carrying the table, and any coins won or lost reach the wallet.
+  rpc TableMove(TableMoveRequest) returns (TableMoveResponse);
+
+  // ListTables reads every game table of the run, as `member`
+  // (rpg-project#1458). A read: nothing changes.
+  rpc ListTables(ListTablesRequest) returns (ListTablesResponse);
 
   // Turn reports what one member is waiting on. Asked of a member, never of the
   // session.

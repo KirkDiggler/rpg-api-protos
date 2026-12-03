@@ -1,0 +1,106 @@
+syntax = "proto3";
+
+package dnd5e.api.session.v1alpha2;
+
+// A GAME TABLE: A DICE GAME IN PROGRESS AT AN AUTHORED TABLE (rpg-project#1458).
+//
+// Every message here mirrors the toolkit's tableplay view type of the same
+// role (View, Game, SeatView, HandView, HandSeatView), field for field. The
+// session v1alpha1 table verbs (TableMove, ListTables) and the TableStepAct
+// act body both carry a GameTable, so it lives here: v1alpha1 may import this
+// file, and v1alpha2 imports nothing from v1alpha1 (R18).
+//
+// Every amount is copper, as int32, named `_copper`: a client shows it through
+// the same coin display the wallet uses and never converts a unit. A client
+// computes nothing from a table: no totals, no winners, no legality.
+
+// GameTable is one table of a run, whole, as anyone seated at it sees it.
+// Mirrors tableplay.View.
+message GameTable {
+  // id is the table's authored id. Always set.
+  string id = 1;
+  // name is the table's authored name, verbatim.
+  string name = 2;
+  // game is the game played at this table. Always set.
+  TableGame game = 3;
+  // stake_copper is what one seat pays into the pot to be dealt in.
+  int32 stake_copper = 4;
+  // seats are everyone seated, guards and players, in table order.
+  repeated TableSeat seats = 5;
+  // button_member_id is the seat holding the button; empty when nobody holds
+  // it.
+  string button_member_id = 6;
+  // carry_copper is what an unwon pot left for the next hand; 0 when nothing
+  // carries.
+  int32 carry_copper = 7;
+  // hand is the hand in play. Unset between hands.
+  TableHand hand = 8;
+  // hands_played counts the hands settled or voided at this table in this run.
+  int32 hands_played = 9;
+}
+
+// TableGame is the game a table plays, as authored. Mirrors tableplay.Game,
+// with its tablegame.Rules laid out flat.
+message TableGame {
+  // id is the game's authored id.
+  string id = 1;
+  // name is the game's authored name, verbatim.
+  string name = 2;
+  // dice is how many dice one seat plays in a hand.
+  int32 dice = 3;
+  // sides is how many faces each die has.
+  int32 sides = 4;
+  // keep_at_least is how many dice a seat must keep from each roll, or every
+  // die showing when fewer show.
+  int32 keep_at_least = 5;
+  // face_scores is what each face counts toward a total, face 1 first; one
+  // entry per side.
+  repeated int32 face_scores = 6;
+  // low_wins is true when the lowest total wins, false when the highest does.
+  bool low_wins = 7;
+  // slots are the game's authored words, one per die, verbatim; empty when the
+  // author named none.
+  repeated string slots = 8;
+}
+
+// TableSeat is one seat at a table. Mirrors tableplay.SeatView.
+message TableSeat {
+  // member_id is who sits here: an encounter member. Always set.
+  string member_id = 1;
+  // guard is true for a seat the author placed at the table, false for a
+  // player who sat down.
+  bool guard = 2;
+  // purse_copper is a guard's coins at the table. Always 0 for a player: a
+  // player's coins are their wallet.
+  int32 purse_copper = 3;
+  // sitting_out is true for a player who asked not to be dealt in at the next
+  // deal.
+  bool sitting_out = 4;
+}
+
+// TableHand is the hand in play. Mirrors tableplay.HandView.
+message TableHand {
+  // pot_copper is the pot: the stakes taken and any carry.
+  int32 pot_copper = 1;
+  // active_member_id is the seat whose turn it is; empty when the hand is
+  // ready to settle.
+  string active_member_id = 2;
+  // seats are the seats still in the hand, in play order.
+  repeated TableHandSeat seats = 3;
+}
+
+// TableHandSeat is one seat's dice in the hand. Mirrors tableplay.HandSeatView.
+// A face is a die's value, 1 to TableGame.sides.
+message TableHandSeat {
+  // member_id is the seat. Always set.
+  string member_id = 1;
+  // kept are the faces this seat has kept, in the order kept.
+  repeated int32 kept = 2;
+  // rolled are the faces showing from the seat's last roll, not yet kept;
+  // empty when none show. TableKeep.picks index into this list.
+  repeated int32 rolled = 3;
+  // done is true when every die of this seat is kept.
+  bool done = 4;
+  // total is what the kept faces count so far, by TableGame.face_scores.
+  int32 total = 5;
+}

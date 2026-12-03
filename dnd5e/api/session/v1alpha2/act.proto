@@ -545,6 +545,13 @@ enum TableStepKind {
   TABLE_STEP_KIND_VOIDED = 12;
   // TABLE_STEP_KIND_BUTTON is the button moving to seat_member_id (button).
   TABLE_STEP_KIND_BUTTON = 13;
+  // TABLE_STEP_KIND_CUPPED is a seat's roll going under the cup (cupped). It is
+  // told to seats other than the roller and carries no faces: they see that
+  // dice were rolled, not what they show.
+  TABLE_STEP_KIND_CUPPED = 14;
+  // TABLE_STEP_KIND_SHOWN is a cupped roll shown to the table (shown); faces
+  // are the faces rolled, now carried to every seat.
+  TABLE_STEP_KIND_SHOWN = 15;
 }
 
 // TableStepAct is one step at a game table, as one recipient received it
@@ -576,6 +583,9 @@ message TableStepAct {
   int32 amount_copper = 9;
   // table is the whole table after this step. Always set.
   GameTable table = 10;
+  // slow is set by the server when a cupped roll was shown well after the
+  // beat (SHOWN); false for every other kind. A client never sends a time.
+  bool slow = 11;
 }
 
 // InteractAct is a thing done to a prop, as one recipient perceived it

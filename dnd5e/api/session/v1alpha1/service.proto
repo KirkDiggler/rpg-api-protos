@@ -2359,6 +2359,9 @@ message TableMoveRequest {
     TableRoll roll = 14;
     // keep keeps dice from the faces showing.
     TableKeep keep = 15;
+    // show shows the mover's cupped roll to the table. It carries no time: the
+    // server decides how long the roll stayed under the cup.
+    TableShow show = 16;
   }
 }
 
@@ -2383,6 +2386,9 @@ message TableDeal {}
 // TableRoll rolls the mover's unkept dice. It carries nothing: the server
 // rolls.
 message TableRoll {}
+
+// TableShow shows the mover's cupped roll to the table. It carries nothing.
+message TableShow {}
 
 // TableKeep keeps dice from the faces showing.
 message TableKeep {

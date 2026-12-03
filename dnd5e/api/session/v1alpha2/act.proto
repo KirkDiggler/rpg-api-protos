@@ -527,7 +527,8 @@ enum TableStepKind {
   // TABLE_STEP_KIND_TURN is the turn passing to seat_member_id (turn).
   TABLE_STEP_KIND_TURN = 6;
   // TABLE_STEP_KIND_ROLLED is a seat rolling its unkept dice (rolled); faces
-  // are the faces rolled.
+  // are the faces rolled. A player's roll is told to the roller only, and the
+  // others are told CUPPED; a guard's roll is public.
   TABLE_STEP_KIND_ROLLED = 7;
   // TABLE_STEP_KIND_KEPT is a seat keeping dice (kept); faces are the faces
   // kept this time, kept every face kept so far, done and total the seat's
@@ -552,6 +553,19 @@ enum TableStepKind {
   // TABLE_STEP_KIND_SHOWN is a cupped roll shown to the table (shown); faces
   // are the faces rolled, now carried to every seat.
   TABLE_STEP_KIND_SHOWN = 15;
+  // TABLE_STEP_KIND_WATCHED is a seat watching the table's dice (watched). It
+  // is told to the watcher only; roll is the watch roll and total the watch
+  // score.
+  TABLE_STEP_KIND_WATCHED = 16;
+  // TABLE_STEP_KIND_TURNED is a seat turning a die (turned). It is told to the
+  // turner only; roll is the cheat roll, die the die turned, from_face and
+  // to_face its faces before and after.
+  TABLE_STEP_KIND_TURNED = 17;
+  // TABLE_STEP_KIND_SPOTTED is a turn being spotted (spotted). It is told to a
+  // seat that beat the cheat, and to that seat's friends by the table's
+  // sharing setting, never to the turner; seat_member_id is the seat that
+  // turned and spotter_member_id the seat that spotted.
+  TABLE_STEP_KIND_SPOTTED = 18;
 }
 
 // TableStepAct is one step at a game table, as one recipient received it
@@ -583,9 +597,26 @@ message TableStepAct {
   int32 amount_copper = 9;
   // table is the whole table after this step. Always set.
   GameTable table = 10;
-  // slow is set by the server when a cupped roll was shown well after the
-  // beat (SHOWN); false for every other kind. A client never sends a time.
+  // slow is set by the server when the roll was shown strictly after twice the
+  // game's beat, and only when the beat is above 0; false for every other
+  // kind. A client never sends a time.
   bool slow = 11;
+  // roll is the watch roll (WATCHED) or the cheat roll (TURNED), the dice and
+  // the total exactly as the server rolled them; absent for every other kind.
+  // A client never sends a roll or a score.
+  Roll roll = 12;
+  // from_face is the face the die showed before the turn (TURNED); 0 for every
+  // other kind.
+  int32 from_face = 13;
+  // to_face is the face the die shows after the turn (TURNED); 0 for every
+  // other kind.
+  int32 to_face = 14;
+  // die is which die was turned, counting from 1 (TURNED); 0 for every other
+  // kind.
+  int32 die = 15;
+  // spotter_member_id is the seat that spotted the turn (SPOTTED); empty for
+  // every other kind.
+  string spotter_member_id = 16;
 }
 
 // InteractAct is a thing done to a prop, as one recipient perceived it

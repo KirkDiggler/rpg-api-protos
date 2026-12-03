@@ -825,10 +825,15 @@ message LootAct {
   Party from = 2;
 }
 
-// HoldAct is a prop taken in hand.
+// HoldAct is a prop taken in hand: picked up off the floor, looted, or handed
+// over by another party.
 message HoldAct {
   Party by = 1;
   Party prop = 2;
+  // from is the party the thing came from when it was handed over: the guard
+  // who gave the key, or the hero who gave the purse. Absent when the thing was
+  // picked up or looted.
+  Party from = 3;
 }
 
 // DropAct is a prop put down.

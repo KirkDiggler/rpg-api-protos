@@ -37,6 +37,13 @@ message GameTable {
   TableHand hand = 8;
   // hands_played counts the hands settled or voided at this table in this run.
   int32 hands_played = 9;
+  // last_hand is the newest hand's result while no hand is open: absent once
+  // the next hand is dealt. Mirrors tableplay.View.Last.
+  TableHandResult last_hand = 10;
+  // past_hands is every hand the sitting keeps, newest first, on a table READ
+  // only (ListTables, a TableMove response). A TableStepAct's table never
+  // carries it. Mirrors tableplay.View.Past.
+  repeated TableHandResult past_hands = 11;
 }
 
 // TableGame is the game a table plays, as authored. Mirrors tableplay.Game,
@@ -103,4 +110,51 @@ message TableHandSeat {
   bool done = 4;
   // total is what the kept faces count so far, by TableGame.face_scores.
   int32 total = 5;
+}
+
+// TableHandResult is one hand as it closed: who was still in and what they
+// kept, who won, what each was paid, and what carried. Every number is the
+// table's own; a client shows it and computes nothing. Mirrors
+// tableplay.HandResult.
+message TableHandResult {
+  // hand_number is which hand of the sitting this was, counting from 1.
+  int32 hand_number = 1;
+  // pot_copper is the pot when the hand closed, in copper.
+  int32 pot_copper = 2;
+  // seats are the seats still in at the close, in play order; empty when the
+  // hand was voided.
+  repeated TableResultSeat seats = 3;
+  // winner_member_ids are the seats holding the best total, in play order;
+  // several on a tie, none when the hand was voided.
+  repeated string winner_member_ids = 4;
+  // paid is what each winner was paid, in play order.
+  repeated TablePayment paid = 5;
+  // carry_copper is what was left for the next hand, in copper; 0 when nothing
+  // carries.
+  int32 carry_copper = 6;
+  // voided is true when everyone left and nobody was paid; the whole pot then
+  // carries.
+  bool voided = 7;
+}
+
+// TableResultSeat is one seat's showing at the close. Mirrors
+// tableplay.ResultSeat.
+message TableResultSeat {
+  // member_id is the seat. Always set.
+  string member_id = 1;
+  // kept are the faces the seat kept, in the order kept.
+  repeated int32 kept = 2;
+  // done is true when every die of the seat was kept.
+  bool done = 3;
+  // total is what the kept faces counted, by TableGame.face_scores.
+  int32 total = 4;
+}
+
+// TablePayment is coins paid to one seat at the close. Mirrors
+// tableplay.Payment.
+message TablePayment {
+  // member_id is the seat paid.
+  string member_id = 1;
+  // amount_copper is what the seat was paid, in copper.
+  int32 amount_copper = 2;
 }

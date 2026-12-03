@@ -68,6 +68,11 @@ message TableGame {
   // slots are the game's authored words, one per die, verbatim; empty when the
   // author named none.
   repeated string slots = 8;
+  // roll_beat_seconds is how many seconds a roll stays under the cup before it
+  // is shown to the table; 0 when the game has no beat, and then a show is never
+  // early and never slow. The client never sends a time: the server keeps the
+  // clock.
+  int32 roll_beat_seconds = 9;
 }
 
 // TableSeat is one seat at a table. Mirrors tableplay.SeatView.
@@ -110,6 +115,9 @@ message TableHandSeat {
   bool done = 4;
   // total is what the kept faces count so far, by TableGame.face_scores.
   int32 total = 5;
+  // under_cup is true when this seat has a roll the table has not seen yet:
+  // the dice are cupped and rolled holds nothing for the other seats.
+  bool under_cup = 6;
 }
 
 // TableHandResult is one hand as it closed: who was still in and what they

@@ -2362,6 +2362,11 @@ message TableMoveRequest {
     // show shows the mover's cupped roll to the table. It carries no time: the
     // server decides how long the roll stayed under the cup.
     TableShow show = 16;
+    // watch watches the table's dice for a turn. It carries nothing: the server
+    // rolls the watch and keeps the score.
+    TableWatch watch = 17;
+    // turn turns one die of the mover's showing roll to a face.
+    TableTurn turn = 18;
   }
 }
 
@@ -2389,6 +2394,18 @@ message TableRoll {}
 
 // TableShow shows the mover's cupped roll to the table. It carries nothing.
 message TableShow {}
+
+// TableWatch watches the table's dice for a turn. It carries nothing.
+message TableWatch {}
+
+// TableTurn turns one die of the mover's showing roll. It carries no roll,
+// score or time: the server rolls the cheat and decides who spots it.
+message TableTurn {
+  // index is which die of the roll showing, counting from 0.
+  int32 index = 1;
+  // face is the face to turn it to, from 1 to TableGame.sides.
+  int32 face = 2;
+}
 
 // TableKeep keeps dice from the faces showing.
 message TableKeep {

@@ -44,6 +44,8 @@ message GameTable {
   // only (ListTables, a TableMove response). A TableStepAct's table never
   // carries it. Mirrors tableplay.View.Past.
   repeated TableHandResult past_hands = 11;
+  // cheats are the cheats this table allows; empty when it allows none.
+  repeated TableCheat cheats = 12;
 }
 
 // TableGame is the game a table plays, as authored. Mirrors tableplay.Game,
@@ -70,7 +72,7 @@ message TableGame {
   repeated string slots = 8;
   // roll_beat_seconds is how many seconds a roll stays under the cup before it
   // is shown to the table; 0 when the game has no beat, and then a show is never
-  // early and never slow. The client never sends a time: the server keeps the
+  // early and never slow. A guard's roll is never cupped. The client never sends a time: the server keeps the
   // clock.
   int32 roll_beat_seconds = 9;
 }
@@ -118,6 +120,12 @@ message TableHandSeat {
   // under_cup is true when this seat has a roll the table has not seen yet:
   // the dice are cupped and rolled holds nothing for the other seats.
   bool under_cup = 6;
+  // watching is true when the viewer's own seat has watched the table's dice
+  // this hand. Set only on the viewer's own seat; false on every other seat.
+  bool watching = 7;
+  // turned is true when the viewer's own seat has turned a die this hand. Set
+  // only on the viewer's own seat; false on every other seat.
+  bool turned = 8;
 }
 
 // TableHandResult is one hand as it closed: who was still in and what they
@@ -165,4 +173,15 @@ message TablePayment {
   string member_id = 1;
   // amount_copper is what the seat was paid, in copper.
   int32 amount_copper = 2;
+}
+
+// TableCheat is one cheat a table allows. A client lists it and offers the
+// move; it never computes a roll, a score or a time.
+message TableCheat {
+  // name is the cheat's authored name, verbatim.
+  string name = 1;
+  // kind is what the cheat does; "turn" is a turn of one die.
+  string kind = 2;
+  // skill is the skill the cheat is made or spotted with.
+  string skill = 3;
 }

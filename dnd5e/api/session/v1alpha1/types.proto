@@ -2913,6 +2913,11 @@ message CheckApproach {
   // What this route must beat. Per approach, not per check: forcing the
   // door and picking its lock need not cost the same.
   int32 dc = 3;
+  // The id of the site item this way opens to: whoever carries that item
+  // opens the door by it, with no roll. Empty for a check, which is every
+  // approach that is not a key. When set, `ability`, `tool` and `dc` are
+  // empty and nothing is rolled.
+  string key = 4;
 }
 
 // DoorLock is an authored lock, carried not interpreted.

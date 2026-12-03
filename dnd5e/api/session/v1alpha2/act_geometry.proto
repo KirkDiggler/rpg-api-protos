@@ -354,6 +354,10 @@ message DoorApproach {
   // tool is the opaque item ref the route may name; empty when none.
   string tool = 2;
   int32 dc = 3;
+  // key is the id of the site item this route opens to: whoever carries it
+  // opens the door with no roll. Empty for a check. When set, ability, tool
+  // and dc are empty.
+  string key = 4;
 }
 
 // RevealedDoor is one door a concealment hid, as the observer's door list and

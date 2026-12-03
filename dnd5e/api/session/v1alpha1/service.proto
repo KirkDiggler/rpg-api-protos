@@ -1756,8 +1756,18 @@ message UnlockRequest {
   string door = 3;
 }
 
+// UnlockKey is the key that opened a door.
+message UnlockKey {
+  // The item's id in the site: the id the lock's key approach names.
+  string item = 1;
+  // The name on the member's own copy of the item, as they know it.
+  string name = 2;
+}
+
 // UnlockResponse is the attempt, in the open. The roll is public — full data
 // until v1.0 — and the beat every member hears carries the same numbers.
+// The exception is a door a KEY opened: no die was rolled, so `key` is set,
+// `beaten` is true and `total` and `dc` are zero.
 message UnlockResponse {
   // Whether the check beat the DC. The session rolled it; the toolkit
   // composition was told this verdict and nothing else — the total below is
@@ -1782,6 +1792,10 @@ message UnlockResponse {
   // mid-question. The lock's DC is deliberately not surfaced alongside it,
   // for the same reason `dc` above stays zero while paused.
   optional int32 roll = 6;
+  // The key that opened the door, set only when one did. Then `beaten` is
+  // true, `door` is open, and `total` and `dc` are zero because nothing was
+  // rolled. Absent for a check, whichever way it went, and while paused.
+  UnlockKey key = 7;
 }
 
 // SearchRequest declares a search of a room — the player's verb for finding

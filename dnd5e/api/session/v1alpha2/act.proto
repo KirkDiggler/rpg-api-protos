@@ -3,6 +3,7 @@ syntax = "proto3";
 package dnd5e.api.session.v1alpha2;
 
 import "dnd5e/api/session/v1alpha2/act_geometry.proto";
+import "dnd5e/api/session/v1alpha2/table.proto";
 
 // THE ACT, AS ONE RECIPIENT RECEIVES IT (rpg-project ideas/event-stream R5,
 // R6, R16, R17, R19, R22, R27, R30, R31, Laws 6, 7 and 11).
@@ -135,6 +136,9 @@ message Act {
     // show is something shown on the recipient's own screen: a fade out,
     // words, or a fade back in (rpg-project#989).
     ShowAct show = 43;
+    // table_step is one step at a game table, carrying the whole table after
+    // it (rpg-project#1458).
+    TableStepAct table_step = 44;
   }
 }
 
@@ -501,6 +505,77 @@ message ShowAct {
   string words = 3;
   // cause is the authored thing that shows it, as a full ref. Always set.
   string cause = 4;
+}
+
+// TableStepKind is what happened at a game table (rpg-project#1458): one value
+// per tableplay.StepKind, in its order.
+enum TableStepKind {
+  // TABLE_STEP_KIND_UNSPECIFIED is never set on a well-formed TableStepAct.
+  TABLE_STEP_KIND_UNSPECIFIED = 0;
+  // TABLE_STEP_KIND_SAT is a player taking a seat (sat).
+  TABLE_STEP_KIND_SAT = 1;
+  // TABLE_STEP_KIND_LEFT is a player leaving the table (left).
+  TABLE_STEP_KIND_LEFT = 2;
+  // TABLE_STEP_KIND_SAT_OUT is a player asking not to be dealt in from the
+  // next deal (sat_out).
+  TABLE_STEP_KIND_SAT_OUT = 3;
+  // TABLE_STEP_KIND_SAT_IN is a player asking to be dealt in again from the
+  // next deal (sat_in).
+  TABLE_STEP_KIND_SAT_IN = 4;
+  // TABLE_STEP_KIND_DEALT is a hand opened (dealt); amount_copper is the pot.
+  TABLE_STEP_KIND_DEALT = 5;
+  // TABLE_STEP_KIND_TURN is the turn passing to seat_member_id (turn).
+  TABLE_STEP_KIND_TURN = 6;
+  // TABLE_STEP_KIND_ROLLED is a seat rolling its unkept dice (rolled); faces
+  // are the faces rolled.
+  TABLE_STEP_KIND_ROLLED = 7;
+  // TABLE_STEP_KIND_KEPT is a seat keeping dice (kept); faces are the faces
+  // kept this time, kept every face kept so far, done and total the seat's
+  // hand after it.
+  TABLE_STEP_KIND_KEPT = 8;
+  // TABLE_STEP_KIND_FOLDED is a seat going out of the hand in play (folded).
+  TABLE_STEP_KIND_FOLDED = 9;
+  // TABLE_STEP_KIND_PAID is a seat paid from the pot (paid); amount_copper is
+  // what it was paid.
+  TABLE_STEP_KIND_PAID = 10;
+  // TABLE_STEP_KIND_SETTLED is a hand settled (settled).
+  TABLE_STEP_KIND_SETTLED = 11;
+  // TABLE_STEP_KIND_VOIDED is a hand ended with nobody paid (voided);
+  // amount_copper is what carries to the next hand.
+  TABLE_STEP_KIND_VOIDED = 12;
+  // TABLE_STEP_KIND_BUTTON is the button moving to seat_member_id (button).
+  TABLE_STEP_KIND_BUTTON = 13;
+}
+
+// TableStepAct is one step at a game table, as one recipient received it
+// (rpg-project#1458). It rides FAMILY_ACT and mirrors the session SDK's
+// TableStepAct: who acted, the table, and the step with the whole table after
+// it. A client renders `table` and plays the step; it computes nothing.
+message TableStepAct {
+  // by is the seat that acted. Always set.
+  Party by = 1;
+  // table_id is the table's authored id. Always set.
+  string table_id = 2;
+  // kind is what happened. Always set.
+  TableStepKind kind = 3;
+  // seat_member_id is the seat the step is about; empty for a step about no
+  // one seat.
+  string seat_member_id = 4;
+  // faces are the faces rolled (ROLLED) or kept this time (KEPT); empty for
+  // every other kind.
+  repeated int32 faces = 5;
+  // kept is every face the seat has kept so far (KEPT); empty for every other
+  // kind.
+  repeated int32 kept = 6;
+  // done is true when the seat's hand is complete (KEPT).
+  bool done = 7;
+  // total is the seat's total so far (KEPT); 0 for every other kind.
+  int32 total = 8;
+  // amount_copper is the pot (DEALT), the coins paid (PAID) or the coins
+  // carried (VOIDED); 0 for every other kind.
+  int32 amount_copper = 9;
+  // table is the whole table after this step. Always set.
+  GameTable table = 10;
 }
 
 // InteractAct is a thing done to a prop, as one recipient perceived it

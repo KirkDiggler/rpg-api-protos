@@ -771,8 +771,12 @@ message DoorAct {
   string door = 2;
   // state is what it is now.
   string state = 3;
-  // roll is an unlock attempt's check; absent for an open or a close.
+  // roll is an unlock attempt's check; absent for an open or a close, and
+  // absent when a key opened the door.
   Roll roll = 4;
+  // key is the id of the item that opened the door; empty unless a key did.
+  // When set, no roll is carried.
+  string key = 5;
 }
 
 // EquipAct is an item drawn or stowed.

@@ -72,8 +72,8 @@ message TableGame {
   repeated string slots = 8;
   // roll_beat_seconds is how many seconds a roll stays under the cup before it
   // is shown to the table; 0 when the game has no beat, and then a show is never
-  // early and never slow. A guard's roll is never cupped. The client never sends a time: the server keeps the
-  // clock.
+  // early and never slow. A guard's roll is never cupped. The client never
+  // sends a time: the server keeps the clock.
   int32 roll_beat_seconds = 9;
 }
 
@@ -123,9 +123,15 @@ message TableHandSeat {
   // watching is true when the viewer's own seat has watched the table's dice
   // this hand. Set only on the viewer's own seat; false on every other seat.
   bool watching = 7;
-  // turned is true when the viewer's own seat has turned a die this hand. Set
-  // only on the viewer's own seat; false on every other seat.
+  // turned is true once the viewer's own seat has turned at least one die this
+  // hand, whether or not the table limits turns. Set only on the viewer's own
+  // seat; false on every other seat.
   bool turned = 8;
+  // turns_left is how many more dice the viewer's own seat may turn this hand.
+  // Set only on the viewer's own seat, and only when the table's cheat has a
+  // limit (TableCheat.uses_per_hand above 0); absent means no limit, or not the
+  // viewer's seat. The server computes it; the client does no arithmetic.
+  optional int32 turns_left = 9;
 }
 
 // TableHandResult is one hand as it closed: who was still in and what they
@@ -184,4 +190,7 @@ message TableCheat {
   string kind = 2;
   // skill is the skill the cheat is made or spotted with.
   string skill = 3;
+  // uses_per_hand is how many times one seat may use this cheat in one hand;
+  // 0 means no limit.
+  int32 uses_per_hand = 4;
 }

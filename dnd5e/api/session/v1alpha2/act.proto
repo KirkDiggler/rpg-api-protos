@@ -611,7 +611,8 @@ message TableStepAct {
   // to_face is the face the die shows after the turn (TURNED); 0 for every
   // other kind.
   int32 to_face = 14;
-  // die is which die was turned, counting from 1 (TURNED); 0 for every other
+  // die is which die was turned, counting from 1 (TURNED); it equals the
+  // turn's index plus 1 (TableTurn.index counts from 0). 0 for every other
   // kind.
   int32 die = 15;
   // spotter_member_id is the seat that spotted the turn (SPOTTED); empty for

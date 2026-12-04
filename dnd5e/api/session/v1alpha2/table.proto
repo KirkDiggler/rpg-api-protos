@@ -128,9 +128,10 @@ message TableHandSeat {
   // seat; false on every other seat.
   bool turned = 8;
   // turns_left is how many more dice the viewer's own seat may turn this hand.
-  // Set only on the viewer's own seat, and only when the table's cheat has a
-  // limit (TableCheat.uses_per_hand above 0); absent means no limit, or not the
-  // viewer's seat. The server computes it; the client does no arithmetic.
+  // Set only on the viewer's own seat, and only when the table's turn cheat has
+  // a limit (TableCheat.uses_per_hand above 0); a table may list several cheats,
+  // and this counts the turn cheat. Absent means no limit, or not the viewer's
+  // seat. The server computes it; the client does no arithmetic.
   optional int32 turns_left = 9;
 }
 

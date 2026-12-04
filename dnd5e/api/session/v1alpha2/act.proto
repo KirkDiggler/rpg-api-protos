@@ -569,9 +569,10 @@ enum TableStepKind {
   // TABLE_STEP_KIND_COMPARED is a turn set against every other seat's score
   // (compared). It is in the record only and told to no one, guards included;
   // it appears only in the author's development record read, never in a
-  // player's acts. seat_member_id is the turner, total the cheat total, roll
-  // the cheat roll, scores each other seat's score and beaten_member_ids the
-  // seats whose score was higher than the cheat.
+  // player's acts. seat_member_id is the turner, total the cheat total, scores
+  // each other seat's score and beaten_member_ids the seats whose score was
+  // higher than the cheat. It carries no roll: the cheat roll itself is on the
+  // TURNED step just before it.
   TABLE_STEP_KIND_COMPARED = 19;
   // TABLE_STEP_KIND_BARRED is a member being barred from the table (barred). A
   // public step the whole table sees; seat_member_id is the member.
@@ -667,6 +668,13 @@ message TableStepAct {
   // payee is who got the coins (FINED): a member id, or "pot"; empty for every
   // other kind. The coins are amount_copper.
   string payee = 19;
+  // shareable is set on SPOTTED only: true when the table's sharing setting
+  // lets this catch pass to the spotter's party friends (never to the one who
+  // turned the die); false for every other kind. The record's audience does not
+  // name members told through sharing, so this is how the author's view can say
+  // a catch may pass on. On a player's own SPOTTED step it tells the spotter
+  // only that their friends may hear.
+  bool shareable = 20;
 }
 
 // InteractAct is a thing done to a prop, as one recipient perceived it

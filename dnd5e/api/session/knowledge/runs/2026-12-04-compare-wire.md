@@ -5,6 +5,7 @@ Wire prerequisite of [rpg-project#1529](https://github.com/KirkDiggler/rpg-proje
 ## Shipped
 
 - `TABLE_STEP_KIND_COMPARED = 19`, `BARRED = 20`, `UNBARRED = 21`, `FINED = 22`, `CALLED_OFF = 23`, `CLOSED = 24`, `REOPENED = 25`; `TableStepAct.scores = 17`, `beaten_member_ids = 18`, `payee = 19`; message `TableSeatScore { member_id = 1; score = 2; source = 3 }` — [rpg-project#1529](https://github.com/KirkDiggler/rpg-project/issues/1529).
+- `TableStepAct.shareable = 20`, set on SPOTTED only, so the author's view can say a catch may pass to the spotter's friends — [rpg-project#1529](https://github.com/KirkDiggler/rpg-project/issues/1529).
 - Comment nits on `RecordService` (served only in development) and `TableHandSeat.turns_left` (the table's turn cheat; a table may list several) — [rpg-project#1529](https://github.com/KirkDiggler/rpg-project/issues/1529).
 
 ## Decided
@@ -14,8 +15,8 @@ Wire prerequisite of [rpg-project#1529](https://github.com/KirkDiggler/rpg-proje
 
 ## Found
 
-- The engine's `Step` has `Shareable` (spotted only) and `Note` (never serialized) with no wire twin; `Told` and `RecordOnly` are not serialized — [rpg-project#1529](https://github.com/KirkDiggler/rpg-project/issues/1529).
+- The engine's `Step.Note` is never serialized and `Told` and `RecordOnly` are not serialized; `Shareable` now has `shareable = 20` — [rpg-project#1529](https://github.com/KirkDiggler/rpg-project/issues/1529).
 
 ## Mistaken
 
-- none observed — [rpg-project#1529](https://github.com/KirkDiggler/rpg-project/issues/1529).
+- The COMPARED comment first said it carried the cheat roll, which the engine's compared step does not; a review caught it and the comment now points at the TURNED step — [rpg-project#1529](https://github.com/KirkDiggler/rpg-project/issues/1529).

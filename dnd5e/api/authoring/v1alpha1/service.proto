@@ -923,6 +923,11 @@ message ItemWord {
   bool required = 7;
   // The limits of a number word. Unset when the word is not a number.
   ItemNumberBounds bounds = 8;
+  // The word of the same place that stands where this one would. Whoever
+  // writes the place writes exactly one of the two, so neither is `required`
+  // alone. Empty for a word with no such partner. Mirrors the rules'
+  // `kits.Word.OrWord`.
+  string or_word = 9;
 }
 
 // ItemWordValue is one value a choice word may take. Mirrors the rules'

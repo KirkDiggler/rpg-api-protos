@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package dnd5e.api.session.v1alpha2;
 
+import "dnd5e/api/session/v1alpha2/act.proto";
 import "google/protobuf/struct.proto";
 
 // THE RECORD, AS WRITTEN (rpg-project ideas/event-stream/design.md Law 5,
@@ -55,6 +56,18 @@ message RecordEvent {
   // payload is unavailable, not an empty object; malformed/unsupported payloads
   // remain explicit and never fall back to fields as an exact representation.
   bytes fields_json = 6;
+
+  // audience is who this entry was told to, as encounter member ids. Empty
+  // means the entry was told to no one: it is in the record only. A member told
+  // through the party's sharing is not named here. This is the author's record
+  // read, served only in development; a player never receives it.
+  repeated string audience = 7;
+
+  // table_step is the typed form of a table step entry, so the studio never
+  // decodes the engine's raw JSON. Set only on a table step entry; unset on
+  // every other beat. Its table is the table as that entry's audience saw it.
+  // Like audience, it is served only in development.
+  TableStepAct table_step = 8;
 }
 
 // RecordLagged tells a subscriber it fell behind and the server ended its

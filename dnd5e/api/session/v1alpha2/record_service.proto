@@ -69,7 +69,7 @@ message GetRecordResponse {
   bool more = 3;
 }
 
-// RecordService serves the record stream: every beat the encounter writes,
+// RecordService is served only in development. It serves the record stream: every beat the encounter writes,
 // as written, narrowed by its reader by act id and beat name (R5, R8, Law 5).
 //
 // TWO RPCS AND NOTHING ELSE. The act stream (StreamEvents and GetStory on

@@ -566,6 +566,45 @@ enum TableStepKind {
   // sharing setting, never to the turner; seat_member_id is the seat that
   // turned and spotter_member_id the seat that spotted.
   TABLE_STEP_KIND_SPOTTED = 18;
+  // TABLE_STEP_KIND_COMPARED is a turn set against every other seat's score
+  // (compared). It is in the record only and told to no one, guards included;
+  // it appears only in the author's development record read, never in a
+  // player's acts. seat_member_id is the turner, total the cheat total, roll
+  // the cheat roll, scores each other seat's score and beaten_member_ids the
+  // seats whose score was higher than the cheat.
+  TABLE_STEP_KIND_COMPARED = 19;
+  // TABLE_STEP_KIND_BARRED is a member being barred from the table (barred). A
+  // public step the whole table sees; seat_member_id is the member.
+  TABLE_STEP_KIND_BARRED = 20;
+  // TABLE_STEP_KIND_UNBARRED is a bar being lifted (unbarred). A public step
+  // the whole table sees; seat_member_id is the member.
+  TABLE_STEP_KIND_UNBARRED = 21;
+  // TABLE_STEP_KIND_FINED is coins moved from a member to another member or to
+  // the pot (fined). A public step the whole table sees; seat_member_id is who
+  // paid, payee who got the coins and amount_copper the coins.
+  TABLE_STEP_KIND_FINED = 22;
+  // TABLE_STEP_KIND_CALLED_OFF is a hand closed with no winner and the stakes
+  // returned (called_off). A public step the whole table sees; amount_copper
+  // is the coins returned.
+  TABLE_STEP_KIND_CALLED_OFF = 23;
+  // TABLE_STEP_KIND_CLOSED is the table closing (closed): it seats no one and
+  // deals no hand. A public step the whole table sees.
+  TABLE_STEP_KIND_CLOSED = 24;
+  // TABLE_STEP_KIND_REOPENED is a closed table opening again (reopened). A
+  // public step the whole table sees.
+  TABLE_STEP_KIND_REOPENED = 25;
+}
+
+// TableSeatScore is one seat's score at a compare, and where it came from
+// (rpg-project#1529). Mirrors tableplay.SeatScore. It is in the record only.
+message TableSeatScore {
+  // member_id is the seat scored. Always set.
+  string member_id = 1;
+  // score is what the seat scored against the cheat.
+  int32 score = 2;
+  // source is where the score came from: "watch" (the seat's own Perception
+  // roll this hand) or "passive" (its passive Perception).
+  string source = 3;
 }
 
 // TableStepAct is one step at a game table, as one recipient received it
@@ -618,6 +657,16 @@ message TableStepAct {
   // spotter_member_id is the seat that spotted the turn (SPOTTED); empty for
   // every other kind.
   string spotter_member_id = 16;
+  // scores are every other seat's score at a compare (COMPARED), in table
+  // order; empty for every other kind.
+  repeated TableSeatScore scores = 17;
+  // beaten_member_ids are the seats whose score was higher than the cheat
+  // total (COMPARED), in table order; empty for every other kind. A tie goes to
+  // the cheater.
+  repeated string beaten_member_ids = 18;
+  // payee is who got the coins (FINED): a member id, or "pot"; empty for every
+  // other kind. The coins are amount_copper.
+  string payee = 19;
 }
 
 // InteractAct is a thing done to a prop, as one recipient perceived it

@@ -185,6 +185,13 @@ goes, what it names, its kind), so a client builds any word with no code of
 its own per word. Closed sets are documented open strings, not enums: the
 engine grows them.
 
+A sender's moments (rpg-project#1583) are beats of the same table:
+`MachineBeatWord.sender` names who lands the moment (empty for the world's) and
+`MachineBeatWord.step_stands` says what "no answer" means for it, mirroring
+`BeatWord.Sender` and `BeatWord.StepStands` from `MachineWordsWith(senders)`.
+Both are additive fields; a client that reads neither sees the world's table as
+before.
+
 Four wire names differ from the engine's Go names, because a wire name is
 forever and must survive every target language: `ReadBackConnection.negated`
 (Go `Not`), `MachineWritten.part` (`In`), `MachineArg.default_value`

@@ -701,8 +701,10 @@ message GetMachineWordsRequest {}
 
 // GetMachineWordsResponse is every word a behaviour machine's step may use,
 // mirroring the engine's published table field for field
-// (`encounter.MachineWords()`, rpg-toolkit rulebooks/dnd5e/encounter
-// machinewords.go). The server maps it and adds nothing.
+// (`encounter.MachineWords()`, or `encounter.MachineWordsWith(senders)` for a
+// server that runs senders: rpg-toolkit rulebooks/dnd5e/encounter
+// machinewords.go). The server maps it and adds nothing. A sender's moments
+// are beats like the world's, each saying its `sender`.
 //
 // THE TABLE IS THE ENGINE'S, AND THIS SERVICE TRANSLATES IT VERBATIM, for
 // ListWeapons' reason: a studio holding its own list of beats or conditions
@@ -1003,6 +1005,18 @@ message MachineBeatWord {
   // What the beat takes, in order: an open beat's part (`deed:<word>`);
   // empty for a whole word.
   repeated MachineArg args = 13;
+  // Who lands this moment: empty for a moment of the world, a sender's name
+  // ("table") for one of its moments (rpg-project#1583). A sender's moments
+  // are served after the world's, in sender order then declaration order.
+  // Mirrors `encounter.BeatWord.Sender`. An open string owned by the engine
+  // (the senders a server runs), for `open`'s reason.
+  string sender = 14;
+  // What "no answer" means for this moment: true when his step stands even
+  // though the list it picks has no open row (his state follows the moment, and
+  // the sender reads no answer); false keeps the world's retry rule, where a
+  // step that found no row is kept for next time. Every world moment is false.
+  // Mirrors `encounter.BeatWord.StepStands`.
+  bool step_stands = 15;
 }
 
 // MachineConditionWord is one thing a step's condition can read: an engine

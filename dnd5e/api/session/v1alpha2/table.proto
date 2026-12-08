@@ -48,27 +48,34 @@ message GameTable {
   repeated TableHandResult past_hands = 11;
   // cheats are the cheats this table allows; empty when it allows none.
   repeated TableCheat cheats = 12;
-  // offered is the moves the VIEWER'S OWN seat may make now, in the order the
-  // game lists them, then the table's own moves. Mirrors tableplay.View.Offered.
-  // A table carries offers only for the viewer it was built for: never another
-  // seat's. THE CONTRACT: what the server offers it accepts, and what it does
-  // not offer it refuses, so a client draws a move's button from this list and
-  // from nothing else.
-  //
-  // ABSENT MEANS NOTHING TO DO, ONLY WHEN as_of IS SET. An empty list on a
-  // table whose as_of is set is the server's own answer: the viewer may make no
-  // move now (not seated and the table is closed, full or bars them, a guard, or
-  // a viewer with no seat). A seated player is always offered at least leave. An
-  // empty list on a table whose as_of is unset comes from a server that does
-  // not send offers: the client must not read that as "no move" and must not
-  // guess legality either.
-  repeated TableMoveOffer offered = 13;
-  // as_of is the server's own time when it answered with this table. Always set
-  // by a server that sends offers. A client NEVER times a wait on its own
-  // clock: it waits `not_before - as_of` (both server instants) counted from
-  // the moment this answer arrived, so a client whose clock is fast, slow or
-  // set to another day waits the same.
+  // offers is what the VIEWER'S OWN seat may do now. Mirrors
+  // tableplay.View.Offered. A table carries offers only for the viewer it was
+  // built for: never another seat's. THE CONTRACT, by presence of this message:
+  //   - ABSENT: this server does not say which moves the viewer may make. A
+  //     client falls back to whatever it did before and NEVER reads it as "no
+  //     move".
+  //   - PRESENT with no moves: the viewer may make no move now (not seated and
+  //     the table is closed, full or bars them, or a guard).
+  //   - PRESENT with moves: the whole list. What the server offers it accepts;
+  //     what it does not list it refuses.
+  // Field 13 was a repeated TableMoveOffer before any release; a repeated
+  // field cannot tell absent from empty, so it is a message.
+  TableOffers offers = 13;
+  // as_of is the server's own time when it answered with this table. Absent
+  // means the server does not send it: a client must not compute a wait from
+  // not_before without it. A client NEVER times a wait on its own clock: it
+  // waits `not_before - as_of` (both server instants) counted from the moment
+  // this answer arrived, so a client whose clock is fast, slow or set to
+  // another day waits the same. It says nothing about offers.
   google.protobuf.Timestamp as_of = 14;
+}
+
+// TableOffers is the moves the viewer may make now, in the order the game lists
+// them, then the table's own. It is a message so that its presence on
+// GameTable.offers is observable: see there.
+message TableOffers {
+  // moves is the whole list. Empty means the viewer may make no move now.
+  repeated TableMoveOffer moves = 1;
 }
 
 // TableMoveOffer is one move the viewer may make now, as the server decides it.
@@ -89,14 +96,16 @@ message TableMoveOffer {
   string sends = 2;
   // at_least is, on a keep, the fewest dice to pick now, as the server will
   // take them: the rule's minimum, or every die showing when fewer show. 0 on
-  // every other move; a keep never offers 0.
+  // every other move. 0 means no minimum or not a keep: a client never reads 0
+  // as "keep none".
   int32 at_least = 3;
   // skill is, on a cheat, the skill it is rolled with. Empty on every other
   // move.
   string skill = 4;
   // uses_left is, on a limited cheat, how many more times it may be made this
-  // hand. Absent is no limit, or not a cheat. Present and 0 is a limit
-  // reached; the move is then not offered at all.
+  // hand. Absent means the move has no limit (or is not a cheat). Present and
+  // 0 means none left; the server does not offer a cheat with none left, so a
+  // client seeing 0 here treats the offer as stale and does not send it.
   optional int32 uses_left = 5;
   // not_before is, on a show, the server instant a show is accepted from: the
   // roll's own stamp plus the game's beat. A show is accepted at or after it and

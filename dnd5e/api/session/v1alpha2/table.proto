@@ -49,24 +49,44 @@ message GameTable {
   // cheats are the cheats this table allows; empty when it allows none.
   repeated TableCheat cheats = 12;
   // offers is what the VIEWER'S OWN seat may do now. Mirrors
-  // tableplay.View.Offered. A table carries offers only for the viewer it was
-  // built for: never another seat's. THE CONTRACT, by presence of this message:
+  // tableplay.View.Offered. It is the viewer's own: never another seat's.
+  //
+  // WHERE IT RIDES. A GameTable reaches a client three ways. TableMoveResponse.table
+  // and ListTablesResponse.tables are each built for ONE viewer: offers and as_of
+  // are set there, and only there. TableStepAct.table (act.proto) is one step's
+  // view, shared by everyone the step is told to, and a cheat's offer names the
+  // dice under one viewer's cup: offers and as_of are NEVER set on a step's
+  // table. On a step's table their absence means nothing about the viewer's
+  // moves. A client learns its own moves after a step by re-reading its tables
+  // (ListTables), never by working them out and never from a step's table. (A
+  // per-recipient offer on a step is a later, additive change if the round trip
+  // proves too slow.)
+  //
+  // SERVER SIDE. The server decides presence per message, never from an empty
+  // list: it must never write an empty TableOffers on a step's table, for that
+  // would tell a whole audience "no move now".
+  //
+  // THE CONTRACT, by presence of this message, on a per-viewer answer:
   //   - ABSENT: this server does not say which moves the viewer may make. A
   //     client falls back to whatever it did before and NEVER reads it as "no
   //     move".
   //   - PRESENT with no moves: the viewer may make no move now (not seated and
   //     the table is closed, full or bars them, or a guard).
-  //   - PRESENT with moves: the whole list. What the server offers it accepts;
-  //     what it does not list it refuses.
+  //   - PRESENT with moves: the whole list. What the server offers it accepts,
+  //     bar the refusals named on TableMoveOffer; what it does not list it
+  //     refuses.
   // Field 13 was a repeated TableMoveOffer before any release; a repeated
   // field cannot tell absent from empty, so it is a message.
   TableOffers offers = 13;
-  // as_of is the server's own time when it answered with this table. Absent
-  // means the server does not send it: a client must not compute a wait from
-  // not_before without it. A client NEVER times a wait on its own clock: it
-  // waits `not_before - as_of` (both server instants) counted from the moment
-  // this answer arrived, so a client whose clock is fast, slow or set to
-  // another day waits the same. It says nothing about offers.
+  // as_of is when the server built this answer, on the server's clock. It rides
+  // only where offers ride (the two per-viewer answers) and is never set on a
+  // step's table. Absent means the server does not send it: a client must not
+  // compute a wait from not_before without it. A client NEVER times a wait on
+  // its own clock: it waits `not_before - as_of` (both server instants),
+  // counted from the moment this answer arrived. Delay on the network only
+  // makes a client wait longer, never shorter: it must not shorten the wait to
+  // make up for latency. The server still judges a show against its own clock;
+  // a show refused for the beat is the one retry. It says nothing about offers.
   google.protobuf.Timestamp as_of = 14;
 }
 
@@ -78,22 +98,61 @@ message TableOffers {
   repeated TableMoveOffer moves = 1;
 }
 
+// TableMoveSend is what a client sends for an offered move, one value per
+// thing the table can offer. Every TableMoveRequest arm has a value, and the
+// sit_out arm has two (out true, out false). Every value is an offer the
+// toolkit can make.
+enum TableMoveSend {
+  // TABLE_MOVE_SEND_UNSPECIFIED is a server newer than the client's list. The
+  // client sends nothing for it.
+  TABLE_MOVE_SEND_UNSPECIFIED = 0;
+  // TABLE_MOVE_SEND_SIT: the `sit` arm (TableSit, no fields).
+  TABLE_MOVE_SEND_SIT = 1;
+  // TABLE_MOVE_SEND_LEAVE: the `leave` arm (TableLeave, no fields).
+  TABLE_MOVE_SEND_LEAVE = 2;
+  // TABLE_MOVE_SEND_SIT_OUT: the `sit_out` arm with `out` = true (sit out from
+  // the next deal).
+  TABLE_MOVE_SEND_SIT_OUT = 3;
+  // TABLE_MOVE_SEND_SIT_IN: the `sit_out` arm with `out` = false (be dealt in
+  // again). There is no sit_in arm.
+  TABLE_MOVE_SEND_SIT_IN = 4;
+  // TABLE_MOVE_SEND_DEAL: the `deal` arm (TableDeal, no fields).
+  TABLE_MOVE_SEND_DEAL = 5;
+  // TABLE_MOVE_SEND_ROLL: the `roll` arm (TableRoll, no fields).
+  TABLE_MOVE_SEND_ROLL = 6;
+  // TABLE_MOVE_SEND_KEEP: the `keep` arm (TableKeep) with `picks` = indexes into
+  // the viewer's own TableHandSeat.rolled, counting from 0, at least
+  // TableMoveOffer.at_least of them.
+  TABLE_MOVE_SEND_KEEP = 7;
+  // TABLE_MOVE_SEND_SHOW: the `show` arm (TableShow, no fields), at or after
+  // TableMoveOffer.not_before.
+  TABLE_MOVE_SEND_SHOW = 8;
+  // TABLE_MOVE_SEND_WATCH: the `watch` arm (TableWatch, no fields).
+  TABLE_MOVE_SEND_WATCH = 9;
+  // TABLE_MOVE_SEND_TURN: the `turn` arm (TableTurn) with `index` = one of
+  // TableMoveOffer.pieces and `face` = one of TableMoveOffer.faces. A cheat is
+  // always offered as this value; its `move` is the cheat's authored name.
+  TABLE_MOVE_SEND_TURN = 10;
+}
+
 // TableMoveOffer is one move the viewer may make now, as the server decides it.
 // Mirrors tableplay.OfferedMove. It is the viewer's own: it is carried only on a
 // table built for that viewer.
 //
-// THE CONTRACT: the server accepts exactly the moves it offers. A move that is
-// not offered is refused; a move that is offered is taken by the table itself.
-// Judged from the sitting alone: what only the Door can answer (a wallet that
-// cannot cover a stake) is not read, so an offered deal or sit can still be
-// refused in words when the Door answers.
+// THE CONTRACT: the server accepts the moves it offers and refuses the moves it
+// does not. An offered move is judged from the sitting alone, so three refusals
+// can still meet it: a show sent before not_before (offered from the moment of
+// the roll, refused until then); a sit refused by the session's reach rule (the
+// viewer too far from the table); and an offered deal or sit refused when the
+// stake cannot be paid (the Door answers on coin).
 message TableMoveOffer {
   // move is the game's own word for the move ("roll", "keep", "palm"). A cheat's
   // is its authored name. Always set.
   string move = 1;
-  // sends is the TableMoveRequest arm the client sends to make the move: the
-  // same word as move, except that a cheat is sent as "turn". Always set.
-  string sends = 2;
+  // sends is what the client sends to make the move: which TableMoveRequest arm
+  // and with which fields. UNSPECIFIED means a server newer than the client's
+  // list: the client must not send anything for it. Always set to a named value.
+  TableMoveSend sends = 2;
   // at_least is, on a keep, the fewest dice to pick now, as the server will
   // take them: the rule's minimum, or every die showing when fewer show. 0 on
   // every other move. 0 means no minimum or not a keep: a client never reads 0

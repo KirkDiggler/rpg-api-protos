@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package dnd5e.api.session.v1alpha2;
 
+import "google/protobuf/timestamp.proto";
+
 // A GAME TABLE: A DICE GAME IN PROGRESS AT AN AUTHORED TABLE (rpg-project#1458).
 //
 // Every message here mirrors the toolkit's tableplay view type of the same
@@ -46,6 +48,80 @@ message GameTable {
   repeated TableHandResult past_hands = 11;
   // cheats are the cheats this table allows; empty when it allows none.
   repeated TableCheat cheats = 12;
+  // offered is the moves the VIEWER'S OWN seat may make now, in the order the
+  // game lists them, then the table's own moves. Mirrors tableplay.View.Offered.
+  // A table carries offers only for the viewer it was built for: never another
+  // seat's. THE CONTRACT: what the server offers it accepts, and what it does
+  // not offer it refuses, so a client draws a move's button from this list and
+  // from nothing else.
+  //
+  // ABSENT MEANS NOTHING TO DO, ONLY WHEN as_of IS SET. An empty list on a
+  // table whose as_of is set is the server's own answer: the viewer may make no
+  // move now (not seated and the table is closed, full or bars them, a guard, or
+  // a viewer with no seat). A seated player is always offered at least leave. An
+  // empty list on a table whose as_of is unset comes from a server that does
+  // not send offers: the client must not read that as "no move" and must not
+  // guess legality either.
+  repeated TableMoveOffer offered = 13;
+  // as_of is the server's own time when it answered with this table. Always set
+  // by a server that sends offers. A client NEVER times a wait on its own
+  // clock: it waits `not_before - as_of` (both server instants) counted from
+  // the moment this answer arrived, so a client whose clock is fast, slow or
+  // set to another day waits the same.
+  google.protobuf.Timestamp as_of = 14;
+}
+
+// TableMoveOffer is one move the viewer may make now, as the server decides it.
+// Mirrors tableplay.OfferedMove. It is the viewer's own: it is carried only on a
+// table built for that viewer.
+//
+// THE CONTRACT: the server accepts exactly the moves it offers. A move that is
+// not offered is refused; a move that is offered is taken by the table itself.
+// Judged from the sitting alone: what only the Door can answer (a wallet that
+// cannot cover a stake) is not read, so an offered deal or sit can still be
+// refused in words when the Door answers.
+message TableMoveOffer {
+  // move is the game's own word for the move ("roll", "keep", "palm"). A cheat's
+  // is its authored name. Always set.
+  string move = 1;
+  // sends is the TableMoveRequest arm the client sends to make the move: the
+  // same word as move, except that a cheat is sent as "turn". Always set.
+  string sends = 2;
+  // at_least is, on a keep, the fewest dice to pick now, as the server will
+  // take them: the rule's minimum, or every die showing when fewer show. 0 on
+  // every other move; a keep never offers 0.
+  int32 at_least = 3;
+  // skill is, on a cheat, the skill it is rolled with. Empty on every other
+  // move.
+  string skill = 4;
+  // uses_left is, on a limited cheat, how many more times it may be made this
+  // hand. Absent is no limit, or not a cheat. Present and 0 is a limit
+  // reached; the move is then not offered at all.
+  optional int32 uses_left = 5;
+  // not_before is, on a show, the server instant a show is accepted from: the
+  // roll's own stamp plus the game's beat. A show is accepted at or after it and
+  // refused before it. Absent means now: the game has no beat. It is absent on
+  // every other move. It is a SERVER instant: a client never compares it with
+  // its own clock, it waits `not_before - GameTable.as_of`.
+  google.protobuf.Timestamp not_before = 6;
+  // pieces is, on a cheat, the dice under the viewer's own cup it may turn, as
+  // indexes counting from 0. Empty on every other move; on a cheat it is never
+  // empty, because a cheat is offered only while the cup is up and a cup that
+  // is up holds dice. THE CONTRACT: any listed die to any listed face, the face
+  // it already shows included, is accepted; any other index or face is refused.
+  repeated int32 pieces = 7;
+  // faces is, on a cheat, the faces a listed die may be turned to, each as its
+  // position on the die counting from 1: the same number a turn takes and a
+  // roll shows. A face's position is NOT its worth: in Lady's Favor the face 3
+  // scores 0, and the worth is the game's own face_scores at that position.
+  // Nothing is to be read from the number as a value. Empty on every other
+  // move.
+  //
+  // KNOWN LIMITS, stated and not built: every die of a game shares one number of
+  // sides today, so one faces list serves every die in pieces (dice of different
+  // sizes would need faces per die); and a game with named faces would need the
+  // name beside the position.
+  repeated int32 faces = 8;
 }
 
 // TableGame is the game a table plays, as authored. Mirrors tableplay.Game,

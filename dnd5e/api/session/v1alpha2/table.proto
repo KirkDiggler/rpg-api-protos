@@ -103,8 +103,10 @@ message TableOffers {
 // sit_out arm has two (out true, out false). Every value is an offer the
 // toolkit can make.
 enum TableMoveSend {
-  // TABLE_MOVE_SEND_UNSPECIFIED is a server newer than the client's list. The
-  // client sends nothing for it.
+  // TABLE_MOVE_SEND_UNSPECIFIED means the server set nothing: the client sends
+  // nothing for this offer. A value the client does not know (a number outside
+  // its list, from a newer server) arrives as that number, not as zero: the
+  // client likewise sends nothing and draws no control for that offer.
   TABLE_MOVE_SEND_UNSPECIFIED = 0;
   // TABLE_MOVE_SEND_SIT: the `sit` arm (TableSit, no fields).
   TABLE_MOVE_SEND_SIT = 1;
@@ -150,8 +152,10 @@ message TableMoveOffer {
   // is its authored name. Always set.
   string move = 1;
   // sends is what the client sends to make the move: which TableMoveRequest arm
-  // and with which fields. UNSPECIFIED means a server newer than the client's
-  // list: the client must not send anything for it. Always set to a named value.
+  // and with which fields. UNSPECIFIED means the server set nothing, and any
+  // value the client does not know (a number outside its list, from a newer
+  // server) is likewise not sendable: for either the client sends nothing and
+  // draws no control for that offer. A server always sets a named value.
   TableMoveSend sends = 2;
   // at_least is, on a keep, the fewest dice to pick now, as the server will
   // take them: the rule's minimum, or every die showing when fewer show. 0 on

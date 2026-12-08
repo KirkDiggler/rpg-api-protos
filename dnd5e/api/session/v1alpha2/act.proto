@@ -635,7 +635,11 @@ message TableStepAct {
   // amount_copper is the pot (DEALT), the coins paid (PAID) or the coins
   // carried (VOIDED); 0 for every other kind.
   int32 amount_copper = 9;
-  // table is the whole table after this step. Always set.
+  // table is the whole table after this step. Always set. A step is told to
+  // more than one seat, so this table NEVER carries offers or as_of: a client
+  // learns its own moves after a step by re-reading its tables (ListTables),
+  // never from this table, and the absence of offers here says nothing about
+  // the viewer's moves. The server never writes an empty TableOffers here.
   GameTable table = 10;
   // slow is set by the server when the roll was shown strictly after twice the
   // game's beat, and only when the beat is above 0; false for every other

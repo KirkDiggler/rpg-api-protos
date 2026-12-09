@@ -135,6 +135,17 @@ enum TableMoveSend {
   // TableMoveOffer.pieces and `face` = one of TableMoveOffer.faces. A cheat is
   // always offered as this value; its `move` is the cheat's authored name.
   TABLE_MOVE_SEND_TURN = 10;
+  // TABLE_MOVE_SEND_PLAY_ON: the `play_on` arm (TablePlayOn, no fields), the
+  // nudge that moves the table along once a guard's wait has ended. Any seated
+  // member may send it. The server offers it with TableMoveOffer.not_before,
+  // the server instant at or after which it does something: wait
+  // `not_before - GameTable.as_of` from when the answer arrived, as for a show,
+  // then send it. Sent when nothing is due it is NOT refused and changes
+  // nothing, so a client may send it when its wait ends without knowing whether
+  // another client already did. It costs nothing. A client that does not know
+  // this value draws nothing and sends nothing for the offer, and the hand then
+  // waits until some other client sends it.
+  TABLE_MOVE_SEND_PLAY_ON = 11;
 }
 
 // TableMoveOffer is one move the viewer may make now, as the server decides it.

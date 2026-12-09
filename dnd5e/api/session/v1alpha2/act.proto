@@ -527,8 +527,11 @@ enum TableStepKind {
   // TABLE_STEP_KIND_TURN is the turn passing to seat_member_id (turn).
   TABLE_STEP_KIND_TURN = 6;
   // TABLE_STEP_KIND_ROLLED is a seat rolling its unkept dice (rolled); faces
-  // are the faces rolled. A player's roll is told to the roller only, and the
-  // others are told CUPPED; a guard's roll is public.
+  // are the faces rolled. A seat's roll is told to the roller only, and the
+  // others are told CUPPED. A guard's roll goes under his cup like a player's:
+  // the other seats are told CUPPED (which names the seat, never a face), then
+  // SHOWN when the table is played on after his wait. No face of a guard's dice
+  // is sent to anyone before he shows.
   TABLE_STEP_KIND_ROLLED = 7;
   // TABLE_STEP_KIND_KEPT is a seat keeping dice (kept); faces are the faces
   // kept this time, kept every face kept so far, done and total the seat's
@@ -551,7 +554,8 @@ enum TableStepKind {
   // dice were rolled, not what they show.
   TABLE_STEP_KIND_CUPPED = 14;
   // TABLE_STEP_KIND_SHOWN is a cupped roll shown to the table (shown); faces
-  // are the faces rolled, now carried to every seat.
+  // are the faces rolled, now carried to every seat. seat_member_id is the seat
+  // whose roll is shown (a guard, for a guard's), whoever sent the nudge.
   TABLE_STEP_KIND_SHOWN = 15;
   // TABLE_STEP_KIND_WATCHED is a seat watching the table's dice (watched). It
   // is told to the watcher only; roll is the watch roll and total the watch

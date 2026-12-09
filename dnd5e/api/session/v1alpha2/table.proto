@@ -74,7 +74,9 @@ message GameTable {
   //     the table is closed, full or bars them, or a guard).
   //   - PRESENT with moves: the whole list. What the server offers it accepts,
   //     bar the refusals named on TableMoveOffer; what it does not list it
-  //     refuses.
+  //     refuses. The one exception is play_on: sent when not offered, including
+  //     before its not_before, it is not refused and changes nothing
+  //     (TABLE_MOVE_SEND_PLAY_ON).
   // Field 13 was a repeated TableMoveOffer before any release; a repeated
   // field cannot tell absent from empty, so it is a message.
   TableOffers offers = 13;
@@ -158,6 +160,12 @@ enum TableMoveSend {
 // the roll, refused until then); a sit refused by the session's reach rule (the
 // viewer too far from the table); and an offered deal or sit refused when the
 // stake cannot be paid (the Door answers on coin).
+//
+// THE ONE EXCEPTION to "refuses the moves it does not" is play_on
+// (TABLE_MOVE_SEND_PLAY_ON): sent when nothing is due, INCLUDING before its
+// not_before, it is not refused and changes nothing (a no-op, never a refusal);
+// it does something only at or after not_before, when a wait has ended. A
+// client may therefore retry it freely.
 message TableMoveOffer {
   // move is the game's own word for the move ("roll", "keep", "palm"). A cheat's
   // is its authored name. Always set.

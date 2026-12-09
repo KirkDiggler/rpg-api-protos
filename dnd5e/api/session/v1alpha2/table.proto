@@ -74,7 +74,9 @@ message GameTable {
   //     the table is closed, full or bars them, or a guard).
   //   - PRESENT with moves: the whole list. What the server offers it accepts,
   //     bar the refusals named on TableMoveOffer; what it does not list it
-  //     refuses.
+  //     refuses. The one exception is play_on: sent when not offered, including
+  //     before its not_before, it is not refused and changes nothing
+  //     (TABLE_MOVE_SEND_PLAY_ON).
   // Field 13 was a repeated TableMoveOffer before any release; a repeated
   // field cannot tell absent from empty, so it is a message.
   TableOffers offers = 13;
@@ -135,6 +137,17 @@ enum TableMoveSend {
   // TableMoveOffer.pieces and `face` = one of TableMoveOffer.faces. A cheat is
   // always offered as this value; its `move` is the cheat's authored name.
   TABLE_MOVE_SEND_TURN = 10;
+  // TABLE_MOVE_SEND_PLAY_ON: the `play_on` arm (TablePlayOn, no fields), the
+  // nudge that moves the table along once a guard's wait has ended. Any seated
+  // member may send it. The server offers it with TableMoveOffer.not_before,
+  // the server instant at or after which it does something: wait
+  // `not_before - GameTable.as_of` from when the answer arrived, as for a show,
+  // then send it. Sent when nothing is due it is NOT refused and changes
+  // nothing, so a client may send it when its wait ends without knowing whether
+  // another client already did. It costs nothing. A client that does not know
+  // this value draws nothing and sends nothing for the offer, and the hand then
+  // waits until some other client sends it.
+  TABLE_MOVE_SEND_PLAY_ON = 11;
 }
 
 // TableMoveOffer is one move the viewer may make now, as the server decides it.
@@ -147,6 +160,12 @@ enum TableMoveSend {
 // the roll, refused until then); a sit refused by the session's reach rule (the
 // viewer too far from the table); and an offered deal or sit refused when the
 // stake cannot be paid (the Door answers on coin).
+//
+// THE ONE EXCEPTION to "refuses the moves it does not" is play_on
+// (TABLE_MOVE_SEND_PLAY_ON): sent when nothing is due, INCLUDING before its
+// not_before, it is not refused and changes nothing (a no-op, never a refusal);
+// it does something only at or after not_before, when a wait has ended. A
+// client may therefore retry it freely.
 message TableMoveOffer {
   // move is the game's own word for the move ("roll", "keep", "palm"). A cheat's
   // is its authored name. Always set.

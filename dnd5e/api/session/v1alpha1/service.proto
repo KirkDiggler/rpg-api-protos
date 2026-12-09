@@ -2367,6 +2367,11 @@ message TableMoveRequest {
     TableWatch watch = 17;
     // turn turns one die of the mover's showing roll to a face.
     TableTurn turn = 18;
+    // play_on nudges the table along once a guard's wait has ended. Any seated
+    // member may send it, and the server offers it as
+    // TABLE_MOVE_SEND_PLAY_ON with the instant it may be sent. Sent when
+    // nothing is due it is not refused and changes nothing; it costs nothing.
+    TablePlayOn play_on = 19;
   }
 }
 
@@ -2397,6 +2402,11 @@ message TableShow {}
 
 // TableWatch watches the table's dice for a turn. It carries nothing.
 message TableWatch {}
+
+// TablePlayOn nudges the table along once a guard's wait has ended. It carries
+// nothing: the server decides whether anything is due and does it, or changes
+// nothing and does not refuse.
+message TablePlayOn {}
 
 // TableTurn turns one die of the mover's showing roll. It carries no roll,
 // score or time: the server rolls the cheat and decides who spots it.

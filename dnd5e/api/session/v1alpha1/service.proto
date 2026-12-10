@@ -2429,6 +2429,14 @@ message TableTurn {
   int32 index = 1;
   // face is the face to turn it to, from 1 to TableGame.sides.
   int32 face = 2;
+  // move names which face-turning move the turn is made by, exactly as the
+  // offer's TableMoveOffer.move gave it (the toolkit's TableMoveInput.Move on a
+  // turn). Set by the client, copied verbatim from the offer it is answering.
+  // A table with two face-turning moves refuses a turn that names none, so a
+  // client always sets it when the offer is named. Empty means the offer's own
+  // single face-turning move, as before: an older client's turn is unchanged.
+  // The server judges it against the caller's own offers.
+  string move = 3;
 }
 
 // TableKeep keeps dice from the faces showing.
@@ -2459,6 +2467,25 @@ message ListTablesRequest {
 message ListTablesResponse {
   // tables are every table of the run; empty when the run has none.
   repeated dnd5e.api.session.v1alpha2.GameTable tables = 1;
+  // refused are the tables the session could not read for this member (an
+  // old-shape save, for example), beside the tables it could. Set by the server
+  // (the session's TablesOutput.Refused); seen by the caller alone, as tables
+  // are. Without it an unreadable table would vanish from the player's list. A
+  // client lists each with its words and draws no controls for it. Empty when
+  // every table read.
+  repeated TableRefused refused = 2;
+}
+
+// TableRefused is one table the session could not read, and why. Mirrors the
+// session's TableRefused{Table, Words}.
+message TableRefused {
+  // table_id is the table's authored id (the session's TableRefused.Table).
+  // Seen by the caller who listed.
+  string table_id = 1;
+  // words is the sentence saying why the table could not be read (the session's
+  // TableRefused.Words), verbatim. A client shows it as given and never
+  // branches on it.
+  string words = 2;
 }
 
 // =============================================================================

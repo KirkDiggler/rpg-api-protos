@@ -614,6 +614,12 @@ enum TableStepKind {
   // the seat, as FOLDED carries it, and move the failed move's name. It never
   // carries a roll.
   TABLE_STEP_KIND_OUT = 28;
+  // TABLE_STEP_KIND_WATCH_NEXT is a seat marking a watch for the next hand
+  // (watch next). Told to the marker alone, never another seat: seat_member_id
+  // is the marker. It carries no roll, total or move; the mark itself is
+  // GameTable.watching_next on the marker's own answers. Before this value the
+  // step reached the marker as UNSPECIFIED.
+  TABLE_STEP_KIND_WATCH_NEXT = 29;
 }
 
 // TableSeatScore is one seat's score at a compare, and where it came from

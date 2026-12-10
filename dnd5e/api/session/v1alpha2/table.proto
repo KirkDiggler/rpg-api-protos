@@ -97,6 +97,14 @@ message GameTable {
   // none AND between hands: a client never reads an empty list as "this game
   // keeps no scores". The pot is not listed here; it is TableHand's.
   repeated TableScore scores = 15;
+  // watching_next is true when the VIEWER'S OWN seat is marked to watch the
+  // next hand. It rides only where offers and as_of ride (the two per-viewer
+  // answers, TableMove and ListTables) and is NEVER set on a step's table: a
+  // step's table is shared by everyone it is told to. The marker alone sees it;
+  // another seat's mark is never told. Leaving the table drops the mark. The
+  // server judges it; a client never sets or computes it. False means not
+  // marked, or an older server that does not say.
+  bool watching_next = 16;
 }
 
 // TableScore is one score a game keeps, named by the game. The name is the

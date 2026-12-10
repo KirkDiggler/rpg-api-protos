@@ -93,7 +93,9 @@ message GameTable {
   // scores are the table's scores as the game keeps them, as the server judges
   // them; a client never computes or edits one. Told to every seat and every
   // bystander, on a step's table and on a per-viewer answer alike: a score is
-  // not hidden. Empty when the game keeps none.
+  // not hidden. In the order the game declares them. Empty when the game keeps
+  // none AND between hands: a client never reads an empty list as "this game
+  // keeps no scores". The pot is not listed here; it is TableHand's.
   repeated TableScore scores = 15;
 }
 

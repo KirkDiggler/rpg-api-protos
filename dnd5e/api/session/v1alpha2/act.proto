@@ -643,7 +643,8 @@ message TableStepAct {
   repeated int32 kept = 6;
   // done is true when the seat's hand is complete (KEPT).
   bool done = 7;
-  // total is the seat's total so far (KEPT); 0 for every other kind.
+  // total is the seat's total so far (KEPT), or the save's total (SAVED, told
+  // to every seat; SAVE_WORKING, the saver alone); 0 for every other kind.
   int32 total = 8;
   // amount_copper is the pot (DEALT), the coins paid (PAID) or the coins
   // carried (VOIDED); 0 for every other kind.
@@ -658,8 +659,11 @@ message TableStepAct {
   // game's beat, and only when the beat is above 0; false for every other
   // kind. A client never sends a time.
   bool slow = 11;
-  // roll is the watch roll (WATCHED) or the cheat roll (TURNED), the dice and
-  // the total exactly as the server rolled them; absent for every other kind.
+  // roll is the watch roll (WATCHED) or the cheat roll (TURNED), or the save's
+  // working (SAVE_WORKING, told to the saver alone), the dice and the total
+  // exactly as the server rolled them; absent for every other kind. It is
+  // NEVER on SAVED: the working is the roller's alone and never rides a step
+  // everyone gets.
   // A client never sends a roll or a score.
   Roll roll = 12;
   // from_face is the face the die showed before the turn (TURNED); 0 for every

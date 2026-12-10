@@ -790,6 +790,32 @@ message PublicMemberInfo {
   // retains authored defaults, including legacy observations; never-seen
   // creatures still have no row. No texture paths or gameplay facts travel here.
   repeated dnd5e.api.session.presentation.material.v1alpha1.MaterialChannelAdjustment material_channels = 11;
+
+  // What this member's body is doing because of a status it holds, as captured
+  // by this observer's sight: one activity id in the vocabulary
+  // default_activity_ref uses, for example dnd5e:activities:drunken-sway. It
+  // lasts as long as the status is held. Empty means no held status says what
+  // the body does, or none was observed.
+  // It is separate from default_activity_ref, which stays the authored resting
+  // default; a consumer that plays activities plays this one in place of the
+  // default while it is set. One at a time: when several held statuses say one,
+  // the rules choose (the one given last) and only that one travels.
+  // Remembered identity retains its captured value, never a newer live value.
+  // An id the body cannot play is a diagnostic, not permission to substitute
+  // another activity. Present for players as well as creatures.
+  // This is not a clip filename, an animation phase, or a game command.
+  string status_activity_ref = 12;
+
+  // What is drawn on this member because of statuses it holds, as captured by
+  // this observer's sight: zero or more visual ids, for example
+  // dnd5e:visuals:flames, in the order the rules give them. They are shown
+  // together; a member can be on fire and poisoned at once. Empty means none.
+  // Remembered identity retains its captured values, never newer live ones.
+  // The ids name provider-owned presentation content; no list of them travels
+  // on the wire. A consumer shows the ids it can draw; an id it cannot draw is
+  // a diagnostic, not permission to substitute another visual.
+  // This is not a texture path, an animation phase, or a game command.
+  repeated string status_visual_refs = 13;
 }
 
 // Customization is public visual identity, not owner-private sheet or rules

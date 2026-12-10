@@ -537,7 +537,8 @@ enum TableStepKind {
   // kept this time, kept every face kept so far, done and total the seat's
   // hand after it.
   TABLE_STEP_KIND_KEPT = 8;
-  // TABLE_STEP_KIND_FOLDED is a seat going out of the hand in play (folded).
+  // TABLE_STEP_KIND_FOLDED is a seat going out of the hand in play (folded),
+  // the seat's own choice. A seat put out against its will is OUT.
   TABLE_STEP_KIND_FOLDED = 9;
   // TABLE_STEP_KIND_PAID is a seat paid from the pot (paid); amount_copper is
   // what it was paid.
@@ -607,6 +608,12 @@ enum TableStepKind {
   // the seat, move the game's name for the move, total the result and roll the
   // working exactly as the server made it.
   TABLE_STEP_KIND_SAVE_WORKING = 27;
+  // TABLE_STEP_KIND_OUT is a seat PUT OUT of the hand because its move failed
+  // (for example a failed save). It is never a choice: a seat choosing to leave
+  // the hand is FOLDED. Told to everyone a fold is told to. seat_member_id is
+  // the seat, as FOLDED carries it, and move the failed move's name. It never
+  // carries a roll.
+  TABLE_STEP_KIND_OUT = 28;
 }
 
 // TableSeatScore is one seat's score at a compare, and where it came from
@@ -696,8 +703,8 @@ message TableStepAct {
   // a catch may pass on. On a player's own SPOTTED step it tells the spotter
   // only that their friends may hear.
   bool shareable = 20;
-  // move is the game's own name for the move this step records (SAVED and
-  // SAVE_WORKING), verbatim; empty for every other kind. Seen by whoever the
+  // move is the game's own name for the move this step records (SAVED,
+  // SAVE_WORKING and OUT, the failed move), verbatim; empty for every other kind. Seen by whoever the
   // step's kind is told to; the server decides it, never a client.
   string move = 21;
 }

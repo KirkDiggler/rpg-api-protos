@@ -2372,6 +2372,11 @@ message TableMoveRequest {
     // TABLE_MOVE_SEND_PLAY_ON with the instant it may be sent. Sent when
     // nothing is due it is not refused and changes nothing; it costs nothing.
     TablePlayOn play_on = 19;
+    // play makes one move the table offered, by the name the offer gave. Sent
+    // for an offer whose `sends` is TABLE_MOVE_SEND_PLAY. The server makes it
+    // only if the caller's own current offers hold that name, and refuses it
+    // otherwise; the client never decides legality.
+    TablePlay play = 20;
   }
 }
 
@@ -2407,6 +2412,15 @@ message TableWatch {}
 // nothing: the server decides whether anything is due and does it, or changes
 // nothing and does not refuse.
 message TablePlayOn {}
+
+// TablePlay makes one offered move by name. The server judges it against the
+// caller's own offers and nothing else.
+message TablePlay {
+  // move is the move's name exactly as the offer's TableMoveOffer.move gave it,
+  // verbatim. The server makes the move only if the caller's own offers hold
+  // it; any other name is refused. The client never invents or alters a name.
+  string move = 1;
+}
 
 // TableTurn turns one die of the mover's showing roll. It carries no roll,
 // score or time: the server rolls the cheat and decides who spots it.

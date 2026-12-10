@@ -90,6 +90,23 @@ message GameTable {
   // make up for latency. The server still judges a show against its own clock;
   // a show refused for the beat is the one retry. It says nothing about offers.
   google.protobuf.Timestamp as_of = 14;
+  // scores are the table's scores as the game keeps them, as the server judges
+  // them; a client never computes or edits one. Told to every seat and every
+  // bystander, on a step's table and on a per-viewer answer alike: a score is
+  // not hidden. Empty when the game keeps none.
+  repeated TableScore scores = 15;
+}
+
+// TableScore is one score a game keeps, named by the game. The name is the
+// game's own word, shown as given; a client never branches on it.
+message TableScore {
+  // name is the game's own name for the score, verbatim. Always set.
+  string name = 1;
+  // member_id is the seat the score belongs to. Empty means a shared score that
+  // belongs to the whole table. Seen by every seat.
+  string member_id = 2;
+  // value is the score's value, as the server judges it. Seen by every seat.
+  int32 value = 3;
 }
 
 // TableOffers is the moves the viewer may make now, in the order the game lists
@@ -148,6 +165,11 @@ enum TableMoveSend {
   // this value draws nothing and sends nothing for the offer, and the hand then
   // waits until some other client sends it.
   TABLE_MOVE_SEND_PLAY_ON = 11;
+  // TABLE_MOVE_SEND_PLAY: the `play` arm (TablePlay) with `move` = the offer's
+  // own TableMoveOffer.move, verbatim. Any move the game offers by name is
+  // sent this way; the server makes it only if the viewer's own offers hold
+  // that name.
+  TABLE_MOVE_SEND_PLAY = 12;
 }
 
 // TableMoveOffer is one move the viewer may make now, as the server decides it.

@@ -598,6 +598,15 @@ enum TableStepKind {
   // TABLE_STEP_KIND_REOPENED is a closed table opening again (reopened). A
   // public step the whole table sees.
   TABLE_STEP_KIND_REOPENED = 25;
+  // TABLE_STEP_KIND_SAVED is a seat keeping a move's result (saved). Told to
+  // every seat: seat_member_id is the seat, move the game's name for the move
+  // and total the result kept. It carries no working.
+  TABLE_STEP_KIND_SAVED = 26;
+  // TABLE_STEP_KIND_SAVE_WORKING is the working behind a saved result (save
+  // working). Told to the saver alone, never another seat: seat_member_id is
+  // the seat, move the game's name for the move, total the result and roll the
+  // working exactly as the server made it.
+  TABLE_STEP_KIND_SAVE_WORKING = 27;
 }
 
 // TableSeatScore is one seat's score at a compare, and where it came from
@@ -683,6 +692,10 @@ message TableStepAct {
   // a catch may pass on. On a player's own SPOTTED step it tells the spotter
   // only that their friends may hear.
   bool shareable = 20;
+  // move is the game's own name for the move this step records (SAVED and
+  // SAVE_WORKING), verbatim; empty for every other kind. Seen by whoever the
+  // step's kind is told to; the server decides it, never a client.
+  string move = 21;
 }
 
 // InteractAct is a thing done to a prop, as one recipient perceived it

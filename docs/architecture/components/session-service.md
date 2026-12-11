@@ -1388,6 +1388,54 @@ rule 4 exists to prevent. Where somebody *else* is, is `GetView`'s answer, and
 `GetView` reports only what the observer actually holds. The singular shape of
 `GetWhere` is the design, not a first cut.
 
+## A save is a row of its own
+
+A saving throw that stands alone is a body of `Act`: `SaveResult save = 45`,
+the message `ActivateAct.saves` already carries. A save stands alone when a
+status asked its holder for it, or when it is a concentration check. `saver`
+names who rolled, `source` is what asked (a spell, or a status whose `ref` may
+be empty), and `roll` carries the difficulty (`against`) and the verdict
+(`beaten`).
+
+**A save has one account.** A save inside a spell being cast stays in
+`CastAct.results`, and a save an ability forced stays in `ActivateAct.saves`.
+Neither is also sent as a `save` row: two accounts of one roll is how a client
+learns to disagree with the table about what was rolled (the same rule the
+`Intimidate` section states for a throw and its beat, rpg-api-protos#339).
+A save row is not a cast with the saver filled in as the caster: a save is not
+a cast, and a client that reads a caster off it prints an actor that does not
+exist.
+
+The page lists the body kinds of an `Act` nowhere else, so they are listed here
+from `v1alpha2/act.proto` (`Act.body`, tag and what it is):
+
+- `walk = 20` — one mover's steps under one act.
+- `attack = 21` — one swing, its outcome inside it.
+- `cast = 22` — a cast and each target's result.
+- `activate = 23` — an activation, its results and the saves it forced.
+- `speak = 24` — a line spoken and its answer; deprecated, superseded by `speech`.
+- `death_save = 25` — one death save.
+- `loot = 26` — a body looted.
+- `hold = 27` — a prop taken in hand.
+- `drop = 28` — a prop put down.
+- `door = 29` — a door changing.
+- `equip = 30` — an item drawn or stowed.
+- `stay = 31` — a driven word that did nothing, or a player's wait.
+- `sneak = 32` — a sneaker's Stealth roll against one watcher.
+- `rest = 33` — a rest.
+- `table_answer = 34` — a table roll's answer.
+- `state = 35` — a change of standing, under the act that caused it.
+- `perception = 36` — what one observer newly perceived.
+- `clock = 37` — the table's bookkeeping.
+- `barred = 38` — a step refused by a body.
+- `speech = 39` — one spoken thing as the recipient perceived it.
+- `relocate = 40` — a member set down at a place without walking.
+- `arrest = 41` — a party arrested; deprecated, never set.
+- `interact = 42` — a thing done to a prop.
+- `show = 43` — something shown on the recipient's own screen.
+- `table_step = 44` — one step at a game table, carrying the whole table after it.
+- `save = 45` — a saving throw that stands alone.
+
 ## Known gaps, inherited and stated rather than papered over
 
 - **`Attack` is character-attackers-only.** The SDK's stated scope: a monster's

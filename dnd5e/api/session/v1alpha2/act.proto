@@ -139,6 +139,13 @@ message Act {
     // table_step is one step at a game table, carrying the whole table after
     // it (rpg-project#1458).
     TableStepAct table_step = 44;
+    // save is a saving throw that stands alone, as this recipient perceived
+    // it: a status asked its holder for it, or a concentration check. `saver`
+    // names who rolled. A save inside a spell being cast stays in
+    // `CastAct.results`, and a save an ability forced stays in
+    // `ActivateAct.saves`: one account of one roll, never also a row here
+    // (rpg-project#1670).
+    SaveResult save = 45;
   }
 }
 
@@ -848,11 +855,16 @@ message CastAct {
   repeated CastResult results = 4;
 }
 
-// SaveResult is a save an activation forced.
+// SaveResult is one saving throw and who made it. It rides in
+// `ActivateAct.saves` when an ability forced the save, and as the body of an
+// act (`Act.save`) when the save stands alone: a status asked its holder for
+// it, or a concentration check. A save inside a cast stays in the cast's
+// results.
 message SaveResult {
   Party saver = 1;
   string ability = 2;
-  // source is what forced it.
+  // source is what asked for the save: a spell or a status. For a status its
+  // ref may be empty; its name is set.
   SpellRef source = 3;
   Roll roll = 4;
 }

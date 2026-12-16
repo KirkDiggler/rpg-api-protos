@@ -2137,7 +2137,9 @@ message UnpackResponse {
 // engine-internal by design, and the only trace it leaves is the
 // DOOR_REVEALED a looter receives.
 
-// LootRequest moves what a downed body holds to `member`.
+// LootRequest moves loot from `target` to `member`. The target is a downed
+// member's id or a lootable placement's id. A placement id the member has not
+// been shown is refused as NOT_FOUND.
 //
 // FREE — NO CHECK (design R1). The act is explicit and the transfer is
 // automatic; there is no roll here and no DC, so nothing about this verb can
@@ -2148,17 +2150,18 @@ message UnpackResponse {
 // only on bodies worth looting would say which monster carries intel, which
 // is the whole secret this slice keeps.
 //
-// Refusals are ORDINARY here, unlike the probe law OpenDoor and Unlock keep:
-// a body is visible, and there is no secret in whether it is down or how far
-// away it is. NOT_FOUND if the session, encounter or either member is absent;
-// FAILED_PRECONDITION when the encounter is closed, the target is not down,
-// or the target is out of range — each naming the reason.
+// For a body, refusals are ORDINARY, unlike the probe law OpenDoor and Unlock
+// keep: a body is visible, and there is no secret in whether it is down or how
+// far away it is. NOT_FOUND if the session, encounter or either member is
+// absent; FAILED_PRECONDITION when the encounter is closed, the target is not
+// down, or the target is out of range — each naming the reason.
 message LootRequest {
   string session = 1;
   // Who loots. Bound to the authenticated caller by the host, the same
   // acting-as law every verb keeps.
   string member = 2;
-  // The downed member whose body is looted. A member id.
+  // A downed member's id or a lootable placement's id. A placement id the
+  // member has not been shown is refused as NOT_FOUND.
   string target = 3;
   // The maximum distance, in cells, target may lie from member. Zero (the
   // default) means adjacent — one cell. Interact's shape, for the same

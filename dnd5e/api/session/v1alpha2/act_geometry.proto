@@ -123,8 +123,8 @@ message AtlasProp {
 }
 
 // AtlasPlacedProp is one authored footprint: a rectangle drawn at an angle, its
-// blocking answers, whether it can be held, and the cells the engine says it
-// stands on.
+// blocking answers, whether it can be held or looted, and the cells the engine
+// says it stands on.
 message AtlasPlacedProp {
   // id is the author's name for the placement, required and unique.
   string id = 1;
@@ -132,6 +132,14 @@ message AtlasPlacedProp {
   bool blocks_movement = 3;
   bool blocks_line_of_sight = 4;
   bool holdable = 5;
+  // Whether Loot can be tried on this placement. It is the same call a downed
+  // body takes, with this placement's id as LootRequest.target. The flag says
+  // nothing about what the thing is or holds.
+  //
+  // The client offers Loot only where this is true and never guesses from an
+  // id. Offering is not permission. A lootable placement is mutable: it
+  // reaches the client as a PropSighting, not in the fixed `placed` list.
+  bool lootable = 7;
   // cells are the cells the engine says it stands on. A client never derives
   // them from the placement.
   repeated Position cells = 6;

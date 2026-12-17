@@ -970,7 +970,7 @@ message DeathSaveAct {
 // LootAct is a body looted.
 message LootAct {
   Party by = 1;
-  // from is the body.
+  // from is the downed member or the looted placement.
   Party from = 2;
 }
 

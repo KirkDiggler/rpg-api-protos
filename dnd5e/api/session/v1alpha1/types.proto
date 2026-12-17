@@ -2612,8 +2612,8 @@ message AtlasPlacedProp {
   // nothing about what the thing is or holds.
   //
   // The client offers Loot only where this is true and NEVER guesses from an
-  // id. OFFERING IS NOT PERMISSION. A lootable placement is mutable: it reaches
-  // the client as a PropSighting, not in the fixed `placed` list.
+  // id. OFFERING IS NOT PERMISSION. In a member's own knowledge, a lootable
+  // placement arrives as a PropSighting, not as fixed layout.
   bool lootable = 7;
 
   // THE CELLS THE ENGINE SAYS THIS PLACEMENT STANDS ON: every cell its

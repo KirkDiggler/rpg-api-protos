@@ -2130,12 +2130,12 @@ message UnpackResponse {
 // Nothing here prices a hold today. The word was chosen so the verb will
 // already say it when something does.
 //
-// Both verbs move HOLDINGS — the one mechanism for "who has what" (design
+// Loot and Hold move HOLDINGS — the one mechanism for "who has what" (design
 // P5). A monster holds the intel an author gave it; a member who picked the
 // artifact up holds the artifact; a fallen holder's body holds it still, and
-// Loot moves it back. Nothing on this wire ever says WHO HOLDS INTEL: that is
-// engine-internal by design, and the only trace it leaves is the
-// DOOR_REVEALED a looter receives.
+// Loot moves it back. GetLoot shows held props to the looker alone. WHO HOLDS
+// INTEL stays engine-internal: what the intel reveals reaches the looter only
+// through DOOR_REVEALED on their own stream.
 
 // LootRequest moves loot from `target` to `member`. The target is a downed
 // member's id or a lootable placement's id. A placement id the member has not
@@ -2148,7 +2148,8 @@ message UnpackResponse {
 // OFFERED ON EVERY BODY (design P3). Every downed member is lootable and a
 // body with nothing to give transfers nothing. An affordance that appeared
 // only on bodies worth looting would say which monster carries intel, which
-// is the whole secret this slice keeps.
+// is the whole secret this slice keeps. The looter may look first with
+// `GetLoot`; the offer on every body and the public act are unchanged.
 //
 // For a body, refusals are ORDINARY, unlike the probe law OpenDoor and Unlock
 // keep: a body is visible, and there is no secret in whether it is down or how
@@ -2167,6 +2168,10 @@ message LootRequest {
   // default) means adjacent — one cell. Interact's shape, for the same
   // reason: reach is the host's truth.
   int32 range = 4;
+  // Leave by id from GetLootResponse.items: a stack stays whole for someone
+  // else. Count is for display, not for choosing how many to leave. Empty takes
+  // everything the looter may take; an id the target does not have is ignored.
+  repeated string leave = 5;
 }
 
 // LootResponse acknowledges the loot: the seam's standard reports, and
@@ -2178,7 +2183,8 @@ message LootRequest {
 // and nothing else. There is no found list here, no transferred count and no
 // flag: an empty body and the captain answer with the same fields, so the
 // response cannot be the place that says which corpse was worth looting
-// (design P3).
+// (design P3). The looter may look first with `GetLoot`, without changing
+// the offer on every body or what the public act says.
 //
 // THE REPORTS ARE NOT THAT ANSWER, and design §4.2 Q1 is closed on exactly
 // that ground (ruled 2026-09-04): saved and delivery say what was PERSISTED
@@ -2192,6 +2198,49 @@ message LootRequest {
 message LootResponse {
   SaveReport saved = 1;
   DeliveryReport delivery = 2;
+}
+
+// GetLootRequest asks what `target` can give to `member` now.
+message GetLootRequest {
+  string session = 1;
+  // Who looks. Bound to the authenticated caller by the host, as for Loot.
+  string member = 2;
+  // A downed member's id or a lootable placement's id.
+  string target = 3;
+  // LootRequest.range's meaning: maximum distance in cells, zero for adjacent.
+  int32 range = 4;
+}
+
+// GetLootResponse is the looker's alone. It lists no secret a body carries:
+// what a looter learns from a note is still learned by looting and is still
+// theirs alone.
+message GetLootResponse {
+  // What the looter may take or leave.
+  repeated LootItem items = 1;
+  // Props the target holds. They move whole with a loot.
+  repeated LootHeld held = 2;
+}
+
+// LootItem is one entry the looter may leave behind.
+message LootItem {
+  // What LootRequest.leave names: a full rulebook ref or a site's own item id.
+  // Never empty; unique within one answer. The host combines grants with the
+  // same id into one row with their counts summed.
+  string id = 1;
+  // The words to show.
+  string name = 2;
+  // How many to show. Never zero.
+  int32 count = 3;
+  // True when the looter already has this one-per-character thing. The host
+  // leaves it regardless of what the client sends. Show it as already owned
+  // and do not offer it; the client need not put it in LootRequest.leave.
+  bool owned = 4;
+}
+
+// LootHeld names a prop the target holds.
+message LootHeld {
+  string id = 1;
+  string name = 2;
 }
 
 // HoldRequest picks up a holdable prop, as `member`.
@@ -2621,6 +2670,13 @@ service SessionService {
   // carries the seam's standard save and delivery reports and nothing about
   // what moved.
   rpc Loot(LootRequest) returns (LootResponse);
+
+  // GetLoot answers what Loot would hand `member` from `target` now.
+  // A READ: it changes nothing, costs nothing and may be asked off turn.
+  // Otherwise it refuses as Loot does, with the same codes for the same
+  // reasons, including NOT_FOUND for a placement the member has not been
+  // shown. The answer goes to the looker alone and tells no one else anything.
+  rpc GetLoot(GetLootRequest) returns (GetLootResponse);
 
   // Hold picks up the holdable prop named by `target`, as `member`. The prop
   // leaves the atlas for everyone and the holder carries it; both arrive as

@@ -627,6 +627,13 @@ enum TableStepKind {
   // GameTable.watching_next on the marker's own answers. Before this value the
   // step reached the marker as UNSPECIFIED.
   TABLE_STEP_KIND_WATCH_NEXT = 29;
+  // TABLE_STEP_KIND_GROUP_RESOLVED is a group of the seats' rolls combined into
+  // one result (group resolved), told to every seat after the last roll of its
+  // round. seat_member_id is the winner of the roll, empty when there is none (a
+  // total has no winner, and nobody may have rolled); total is the group's
+  // result, method how it was combined, target the number it was read against
+  // and met whether it reached it. It carries no roll or move.
+  TABLE_STEP_KIND_GROUP_RESOLVED = 30;
 }
 
 // TableSeatScore is one seat's score at a compare, and where it came from
@@ -720,6 +727,16 @@ message TableStepAct {
   // SAVE_WORKING and OUT, the failed move), verbatim; empty for every other kind. Seen by whoever the
   // step's kind is told to; the server decides it, never a client.
   string move = 21;
+  // method is how a group's result was combined: the game's own word, "best" or
+  // "total" today (GROUP_RESOLVED); empty for every other kind. A string, as move
+  // is, so a new method needs no wire change.
+  string method = 22;
+  // target is the number a group's result was read against (GROUP_RESOLVED); 0
+  // for every other kind, and 0 when the target itself is 0.
+  int32 target = 23;
+  // met is true when a group's result reached the target (GROUP_RESOLVED); false
+  // for every other kind, and when the result fell short.
+  bool met = 24;
 }
 
 // InteractAct is a thing done to a prop, as one recipient perceived it

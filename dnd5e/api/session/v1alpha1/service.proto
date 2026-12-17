@@ -2130,12 +2130,12 @@ message UnpackResponse {
 // Nothing here prices a hold today. The word was chosen so the verb will
 // already say it when something does.
 //
-// Both verbs move HOLDINGS — the one mechanism for "who has what" (design
+// Loot and Hold move HOLDINGS — the one mechanism for "who has what" (design
 // P5). A monster holds the intel an author gave it; a member who picked the
 // artifact up holds the artifact; a fallen holder's body holds it still, and
-// Loot moves it back. Nothing on this wire ever says WHO HOLDS INTEL: that is
-// engine-internal by design, and the only trace it leaves is the
-// DOOR_REVEALED a looter receives.
+// Loot moves it back. GetLoot shows held props to the looker alone. WHO HOLDS
+// INTEL stays engine-internal: what the intel reveals reaches the looter only
+// through DOOR_REVEALED on their own stream.
 
 // LootRequest moves loot from `target` to `member`. The target is a downed
 // member's id or a lootable placement's id. A placement id the member has not
@@ -2168,9 +2168,9 @@ message LootRequest {
   // default) means adjacent — one cell. Interact's shape, for the same
   // reason: reach is the host's truth.
   int32 range = 4;
-  // Ids from GetLootResponse.items the looter does not take. They stay for
-  // someone else. Empty takes everything; an id the target does not have is
-  // ignored.
+  // Leave by id from GetLootResponse.items: a stack stays whole for someone
+  // else. Count is for display, not for choosing how many to leave. Empty takes
+  // everything the looter may take; an id the target does not have is ignored.
   repeated string leave = 5;
 }
 
@@ -2224,13 +2224,16 @@ message GetLootResponse {
 // LootItem is one entry the looter may leave behind.
 message LootItem {
   // What LootRequest.leave names: a full rulebook ref or a site's own item id.
+  // Never empty; unique within one answer. The host combines grants with the
+  // same id into one row with their counts summed.
   string id = 1;
   // The words to show.
   string name = 2;
-  // How many. Never zero.
+  // How many to show. Never zero.
   int32 count = 3;
-  // True when the looter already has this one-per-character thing, so a loot
-  // leaves it.
+  // True when the looter already has this one-per-character thing. The host
+  // leaves it regardless of what the client sends. Show it as already owned
+  // and do not offer it; the client need not put it in LootRequest.leave.
   bool owned = 4;
 }
 

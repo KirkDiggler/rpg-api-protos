@@ -11,6 +11,7 @@ Slice [rpg-project#1851](https://github.com/KirkDiggler/rpg-project/issues/1851)
 
 - The read may be made off turn and is private to the looker; it lists no carried secrets, and it does not change the public loot act or the offer on every body — [wire slice](https://github.com/KirkDiggler/rpg-project/issues/1851).
 - Only item ids can be left; held props move whole, an unknown id is ignored, and an empty leave list keeps the existing take-all behavior — [wire slice](https://github.com/KirkDiggler/rpg-project/issues/1851).
+- The “look first” sentence stays in both P3 paragraphs because they explain why Loot is still offered on every body and its acknowledgement still says nothing about what moved; the P5 paragraph instead distinguishes privately previewed props from engine-internal intel — [independent review](https://github.com/KirkDiggler/rpg-api-protos/pull/487#pullrequestreview-6387330777).
 
 ## Found
 

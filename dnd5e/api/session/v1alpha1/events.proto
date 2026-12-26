@@ -43,6 +43,15 @@ message RollSource {
   // The responsible character or entity when this contribution has entity
   // provenance. This is not a player, dice-set, or presentation-style key.
   string source_id = 4;
+  // origin_kind is what kind of thing gave the status this roll part came from,
+  // as the status records it: today always "ref", content named by a ref.
+  // Empty when the roll part came from no status (a weapon, an ability score), or
+  // when the status records no origin (a rulebook status given by nothing).
+  string origin_kind = 5;
+  // origin_id is the thing that gave that status, of origin_kind, verbatim:
+  // for "ref" the full ref ("dnd5e:spells:bane",
+  // "dnd5e:features:warding_flare"). Empty exactly when origin_kind is.
+  string origin_id = 6;
 }
 
 // DiceReroll is one reroll applied to one die of a DiceTrace, in the order it

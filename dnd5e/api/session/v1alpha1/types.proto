@@ -359,6 +359,15 @@ enum ShortfallReason {
   // this value since the old conversation was retired (rpg-project#989), and a
   // client must not read it.
   SHORTFALL_REASON_LINE_RESERVED = 10 [deprecated = true];
+  // A Move a held status takes away (rpg-project#990): the member cannot
+  // move under their own power while it is held. `text` names what holds
+  // them ("You are Held; you cannot move.").
+  SHORTFALL_REASON_HELD = 11;
+  // A thing's row whose status this world's list of statuses lacks
+  // (rpg-project#1932): the thing has nothing to give here. Shortfall.status
+  // names the status's id, so a client words the row itself ("this does
+  // nothing here"); `text` keeps the rules' sentence.
+  SHORTFALL_REASON_NOT_IN_THIS_WORLD = 12;
 }
 
 // Currency names which of a turn's budgets a NO_BUDGET shortfall ran out of.
@@ -865,6 +874,10 @@ message CharacterState {
   int32 max_hit_points = 6;
   int32 armor_class = 7;
   int32 proficiency_bonus = 8;
+  // statuses is one row per status the character holds, in the order held,
+  // as the sheet shows them when the character joined. Empty when it holds
+  // none.
+  repeated StatusRow statuses = 9;
 }
 
 // =============================================================================
@@ -1341,6 +1354,16 @@ message TargetCandidate {
   // swing from where it stopped. Clients walk here and must not derive reach,
   // a path budget, or path acceptance themselves.
   Position approach = 6;
+  // status_rows is the actor's own rows that read differently against this
+  // candidate. A row here replaces the declaration's status_rows row with
+  // the same `id`; a declaration row with none here keeps its own answer.
+  repeated StatusPreviewRow status_rows = 7;
+  // others_status_rows is the answers of the statuses the actor saw anyone
+  // else hold that bear on this action against this candidate.
+  repeated StatusPreviewRow others_status_rows = 8;
+  // held_status_rows is the answers of the statuses the actor saw this
+  // candidate hold, to being acted on. Empty when the actor saw it hold none.
+  repeated StatusPreviewRow held_status_rows = 9;
 }
 
 // CostComponent is one provider-authored display component of a declaration's
@@ -1603,6 +1626,11 @@ message Declaration {
   // candidates, and the fixed target_kind. In particular, Afford emits the
   // Attack blocker even when Attack compilation cannot proceed. Compiled
   // offers use the field-presence rules above.
+  // status_rows is each of the actor's statuses' answer to the action this
+  // declaration offers, in the rulebook's words. Rows describe; they never
+  // grant or refuse: `available` and `why` stay the only gate. Carries what
+  // `effects` carried, in the statuses' own shape.
+  repeated StatusPreviewRow status_rows = 26;
 }
 
 // ActionInformation explains an offered action without predicting its outcome.
@@ -1644,6 +1672,10 @@ enum EffectState {
   // The rule cannot yet answer for this action. The row is shown, never
   // dropped and never read as not applying.
   EFFECT_STATE_UNAVAILABLE = 4;
+  // The action asks nothing of the status's effect (Rage's advantage on
+  // Strength saves, read on a swing). Not DOES_NOT_APPLY, which is a rule
+  // asked and refused; nothing was asked.
+  EFFECT_STATE_NOT_BEARING = 5;
 }
 
 // EffectParticipation says when an effect's benefit joins the action. Lands
@@ -1656,6 +1688,10 @@ enum EffectParticipation {
   // The benefit is offered for the player to choose later, such as after the
   // roll. Shown as available, never as already added.
   EFFECT_PARTICIPATION_LATER_CHOICE = 2;
+  // What the effect does, and so whether it joins now or later, is not
+  // known: the row is for a status that cannot be read, and its state is
+  // DEPENDS. Claim neither that it adds now nor that it is offered later.
+  EFFECT_PARTICIPATION_UNKNOWN = 3;
 }
 
 // EffectRow is one effect bearing on a declaration, with its rule's answer.
@@ -1738,6 +1774,9 @@ message Shortfall {
   // reach". This is the declaration's sole prose refusal and is the same text
   // the verb's FAILED_PRECONDITION would use.
   string text = 5;
+  // status is the id of the status this world's list lacks. Set only for
+  // SHORTFALL_REASON_NOT_IN_THIS_WORLD; empty otherwise.
+  string status = 6;
 }
 
 // AttackRef identifies WHAT was swung — weapon identity, which the seam has
@@ -1972,6 +2011,15 @@ message ReactionRef {
   // Display name — "Opportunity Attack". Authored by the reacting rule
   // itself, never derived from the ref by the client.
   string name = 2;
+  // origin_kind is what kind of thing gave the status this reaction came from,
+  // as the status records it: today always "ref", content named by a ref.
+  // Empty when the reaction came from no status (a weapon, an ability score), or
+  // when the status records no origin (a rulebook status given by nothing).
+  string origin_kind = 3;
+  // origin_id is the thing that gave that status, of origin_kind, verbatim:
+  // for "ref" the full ref ("dnd5e:spells:bane",
+  // "dnd5e:features:warding_flare"). Empty exactly when origin_kind is.
+  string origin_id = 4;
 }
 
 // =============================================================================
@@ -2998,4 +3046,92 @@ message SightArea {
   string source_ref = 3;
   Position center = 4;
   int32 radius_feet = 5;
+  // cells is the area's footprint: the cells a member stands in to be inside
+  // it, sorted and without repeats, as the encounter keeps them. A Fog Cloud,
+  // an authored area and a thin smoke are all just cells. center and
+  // radius_feet are not set alongside it; a client draws the cells.
+  repeated Position cells = 6;
+}
+
+// StatusPreviewRow is one held status's answer to an action a declaration
+// offers, as the actor knows it: what the status would do to the action and
+// whether it applies. Every string is the rulebook's own. Rows never grant or
+// refuse an action and are not selector material.
+message StatusPreviewRow {
+  // id names the row: one copy of a status's one effect, or its ending.
+  // Opaque; unique within one list, and the same row has the same id on the
+  // declaration and on a candidate.
+  string id = 1;
+  // holder is the member who holds the status.
+  string holder = 2;
+  // ref is the status's reference, "dnd5e:statuses:<id>".
+  string ref = 3;
+  // title is what a player is shown for the status.
+  string title = 4;
+  // detail is the status's own description; empty when it has none.
+  string detail = 5;
+  // state is the status's answer. UNSPECIFIED is a producer defect.
+  EffectState state = 6;
+  // does is what the status would do, in the rulebook's words.
+  string does = 7;
+  // to is what `does` is done to ("the attack roll", "damage"); empty when
+  // the rulebook names nothing.
+  string to = 8;
+  // participation is whether the effect joins the action as taken or is a
+  // choice the player makes after.
+  EffectParticipation participation = 9;
+  // why is the rulebook's reason for `state`; empty when it gives none.
+  string why = 10;
+  // from_kind is what kind of thing the status came from, as the status
+  // records it ("ref", "prop", "member", "table" or "place"); empty when it
+  // records none.
+  string from_kind = 11;
+  // from_id is that thing, of from_kind, verbatim (a ref's text such as
+  // "dnd5e:spells:bless", or a prop's, member's, table's or place's id).
+  string from_id = 12;
+  // giver is the member who gave this copy, by id; empty when its giving
+  // named nobody.
+  string giver = 13;
+}
+
+// StatusRow is one line a sheet shows for one status its holder holds. Every
+// string is the rulebook's own.
+message StatusRow {
+  // ref is the status's reference, "dnd5e:statuses:<id>", for the rulebook's
+  // statuses and a world's alike.
+  string ref = 1;
+  // title is what a player is shown: its title, or its id when it has none.
+  string title = 2;
+  // detail is the status's longer words; empty when it has none.
+  string detail = 3;
+  // giver is who gave the status; empty when the giving named nobody.
+  string giver = 4;
+  // from is what the status came from, as origin text "<kind>:<id>"
+  // ("ref:site:items:bulls-tonic", "prop:the-mad-king/cooks-ledger",
+  // "member:cook", "ref:dnd5e:features:rage"). Empty when none was recorded.
+  string from = 5;
+  // inert is why the status plays no part, when it is a world status loaded
+  // inert; UNSPECIFIED for a status that plays.
+  StatusInert inert = 6;
+  // have is what each of the status's counts has left, by name; empty when it
+  // keeps none.
+  map<string, int32> have = 7;
+  // does is what the status's effects do, one entry per effect that does
+  // something, as "<effect>: <words>".
+  repeated string does = 8;
+}
+
+// StatusInert is why a held world status plays no part. It is held, as saved,
+// and does nothing; its holder and everyone else act as ever.
+enum StatusInert {
+  // The status plays.
+  STATUS_INERT_UNSPECIFIED = 0;
+  // Its entry left the world's list.
+  STATUS_INERT_GONE = 1;
+  // Its entry no longer fits what it was saved with.
+  STATUS_INERT_CHANGED = 2;
+  // Its entry does not compile.
+  STATUS_INERT_BROKEN = 3;
+  // Its entry clashes with another of the same name.
+  STATUS_INERT_CLASH = 4;
 }

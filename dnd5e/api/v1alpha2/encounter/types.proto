@@ -478,6 +478,10 @@ message ConditionView {
   string detail = 3;
   // Present only for a player-observable member source.
   optional string source_member = 4;
+  // have is what the held status has left of each count it keeps, by the
+  // count's name (Warding Flare's "uses"). A map because a status may keep
+  // any count; empty when it keeps none.
+  map<string, int32> have = 5;
 }
 
 // ResourceView is a non-magical feature/class resource owned by this character.

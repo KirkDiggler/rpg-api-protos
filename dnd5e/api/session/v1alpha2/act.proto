@@ -204,6 +204,15 @@ message RollModifier {
   // source_label is the source's role within the roll's calculation, when the
   // rulebook recorded one ("Fighter level"); empty otherwise.
   string source_label = 5;
+  // origin_kind is what kind of thing gave the status this modifier came from,
+  // as the status records it: today always "ref", content named by a ref.
+  // Empty when the modifier came from no status (a weapon, an ability score), or
+  // when the status records no origin (a rulebook status given by nothing).
+  string origin_kind = 6;
+  // origin_id is the thing that gave that status, of origin_kind, verbatim:
+  // for "ref" the full ref ("dnd5e:spells:bane",
+  // "dnd5e:features:warding_flare"). Empty exactly when origin_kind is.
+  string origin_id = 7;
 }
 
 // Roll is one roll as an act states it (R17): every die an act carries, said
@@ -280,6 +289,15 @@ message RollDiceTerm {
   // source_label is the source's role within the roll's calculation, when the
   // rulebook recorded one; empty otherwise.
   string source_label = 11;
+  // origin_kind is what kind of thing gave the status this roll part came from,
+  // as the status records it: today always "ref", content named by a ref.
+  // Empty when the roll part came from no status (a weapon, an ability score), or
+  // when the status records no origin (a rulebook status given by nothing).
+  string origin_kind = 12;
+  // origin_id is the thing that gave that status, of origin_kind, verbatim:
+  // for "ref" the full ref ("dnd5e:spells:bane",
+  // "dnd5e:features:warding_flare"). Empty exactly when origin_kind is.
+  string origin_id = 13;
 }
 
 // RollReroll is one die of a pool rerolled, and the source that rerolled it
@@ -302,6 +320,15 @@ message RollReroll {
   // source_label is the rerolling source's role within the roll's
   // calculation, when the rulebook recorded one; empty otherwise.
   string source_label = 7;
+  // origin_kind is what kind of thing gave the status this reroll came from,
+  // as the status records it: today always "ref", content named by a ref.
+  // Empty when the reroll came from no status (a weapon, an ability score), or
+  // when the status records no origin (a rulebook status given by nothing).
+  string origin_kind = 8;
+  // origin_id is the thing that gave that status, of origin_kind, verbatim:
+  // for "ref" the full ref ("dnd5e:spells:bane",
+  // "dnd5e:features:warding_flare"). Empty exactly when origin_kind is.
+  string origin_id = 9;
 }
 
 // InfluenceKind is whether a source granted advantage or imposed
@@ -325,6 +352,15 @@ message RollInfluence {
   // source_label is the source's role within the roll's calculation, when the
   // rulebook recorded one; empty otherwise.
   string source_label = 5;
+  // origin_kind is what kind of thing gave the status this advantage or disadvantage came from,
+  // as the status records it: today always "ref", content named by a ref.
+  // Empty when the advantage or disadvantage came from no status (a weapon, an ability score), or
+  // when the status records no origin (a rulebook status given by nothing).
+  string origin_kind = 6;
+  // origin_id is the thing that gave that status, of origin_kind, verbatim:
+  // for "ref" the full ref ("dnd5e:spells:bane",
+  // "dnd5e:features:warding_flare"). Empty exactly when origin_kind is.
+  string origin_id = 7;
 }
 
 // DamageType is the rulebook's closed set of thirteen damage types.
@@ -361,6 +397,15 @@ message ReactionRef {
   string ref = 1;
   // name is its display name, "Opportunity Attack".
   string name = 2;
+  // origin_kind is what kind of thing gave the status this reaction came from,
+  // as the status records it: today always "ref", content named by a ref.
+  // Empty when the reaction came from no status (a weapon, an ability score), or
+  // when the status records no origin (a rulebook status given by nothing).
+  string origin_kind = 3;
+  // origin_id is the thing that gave that status, of origin_kind, verbatim:
+  // for "ref" the full ref ("dnd5e:spells:bane",
+  // "dnd5e:features:warding_flare"). Empty exactly when origin_kind is.
+  string origin_id = 4;
 }
 
 // SequenceRef names the multiattack a swing was performed inside.
@@ -396,6 +441,15 @@ message DamageComponent {
   // source_ref is the part's provider identity, the full catalog ref
   // ("dnd5e:weapons:longsword"); empty when the beat named none.
   string source_ref = 5;
+  // origin_kind is what kind of thing gave the status this damage part came from,
+  // as the status records it: today always "ref", content named by a ref.
+  // Empty when the damage part came from no status (a weapon, an ability score), or
+  // when the status records no origin (a rulebook status given by nothing).
+  string origin_kind = 6;
+  // origin_id is the thing that gave that status, of origin_kind, verbatim:
+  // for "ref" the full ref ("dnd5e:spells:bane",
+  // "dnd5e:features:warding_flare"). Empty exactly when origin_kind is.
+  string origin_id = 7;
 }
 
 // WalkStep is one cell of a walk.
@@ -1049,6 +1103,9 @@ message SneakAct {
   // watcher is present when the sneaker sees it.
   Party watcher = 2;
   Roll roll = 3;
+  // dimmed is what made the watcher notice less well, when something did (a
+  // place's thin smoke); unset when nothing dimmed the noticing.
+  Dimmed dimmed = 4;
 }
 
 // BarredAct is a bump: a step refused by a body, as a beat the barrier answers
@@ -1289,6 +1346,9 @@ message Sound {
 message DiscoveryCheck {
   string ability = 1;
   Roll roll = 2;
+  // dimmed is what made the search notice less well, when something did;
+  // unset when nothing dimmed it.
+  Dimmed dimmed = 3;
 }
 
 // SecretRevealed is a concealment's contents, revealed to the observer.
@@ -1612,4 +1672,17 @@ message ClockEntry {
   WakeCut wake_cut = 13;
   // fight_joined is set for CLOCK_MARK_FIGHT_JOINED.
   FightJoined fight_joined = 14;
+}
+
+// Dimmed is why a noticing was harder: what dimmed it and what the rules made
+// of it.
+message Dimmed {
+  // source is the status that dimmed it, by its ref
+  // ("dnd5e:statuses:<id>"): a place's thin smoke.
+  string source = 1;
+  // disadvantage is whether the noticer's roll was made at disadvantage.
+  bool disadvantage = 2;
+  // passive_shift is what the noticer's passive score was shifted by; 0 for
+  // a rolled noticing.
+  int32 passive_shift = 3;
 }

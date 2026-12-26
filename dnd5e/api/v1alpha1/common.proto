@@ -105,6 +105,10 @@ message Condition {
   ConditionId id = 5;
   // Raw JSON from toolkit for UI display (duration, stacks, bonuses, etc.)
   bytes condition_data = 6;
+  // have is what the held status has left of each count it keeps, by the
+  // count's name (Warding Flare's "uses"). A map because a status may keep
+  // any count; empty when it keeps none.
+  map<string, int32> have = 7;
 }
 
 // Validation warning (non-blocking)

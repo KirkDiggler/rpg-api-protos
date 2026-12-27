@@ -116,6 +116,50 @@ service AuthoringService {
   //
   // Gated by RPG_AUTHORING_ENABLED, as PutDungeon: it writes.
   rpc RenameDungeon(RenameDungeonRequest) returns (RenameDungeonResponse);
+  // THE WORLD'S LIST OF STATUSES (rpg-project#1932). A custom status is data:
+  // an author stages it in the world's own list, under an id, in the words a
+  // status is written with, and sites in that world name it by id. A list is
+  // shared between worlds by export and import, as text. Like the dungeon
+  // RPCs, every one of these acts in the caller's world, the one the auth
+  // boundary verified for the request, never a request field; a request with
+  // no trusted world is FailedPrecondition "trusted world context is
+  // required". An id is `[a-z0-9-]`; an id outside it is InvalidArgument.
+  //
+  // ListWorldStatuses is every status in the caller's world's list, sorted by
+  // id, each with who staged it and which sites name it. Ungated, for
+  // GetDungeon's reason: it reads and mutates nothing.
+  rpc ListWorldStatuses(ListWorldStatusesRequest) returns (ListWorldStatusesResponse);
+  // PutWorldStatus stages one status in the caller's world's list under its
+  // id, adding it or replacing its words. Words the rules refuse are NOT an
+  // error status: the answer is OK with `errors` set, in the rules' words,
+  // and nothing is written (PutDungeon's transport decision). validate_only
+  // checks and answers without writing.
+  //
+  // Gated by RPG_AUTHORING_ENABLED, as PutDungeon: it writes.
+  rpc PutWorldStatus(PutWorldStatusRequest) returns (PutWorldStatusResponse);
+  // DeleteWorldStatus removes one status from the caller's world's list.
+  // Refusals, nothing removed:
+  //
+  //   - a site in the world, or a shipped one, names the id:
+  //     FailedPrecondition, naming the sites
+  //   - the list has no status with the id: NotFound
+  //
+  // Gated by RPG_AUTHORING_ENABLED, as PutDungeon: it writes.
+  rpc DeleteWorldStatus(DeleteWorldStatusRequest) returns (DeleteWorldStatusResponse);
+  // ExportWorldStatuses writes the caller's world's list, or the named part
+  // of it, as world-list text: a root `statuses:` mapping each id to its
+  // words. The text is what ImportWorldStatuses reads. Ungated, for
+  // GetDungeon's reason: it reads and mutates nothing.
+  rpc ExportWorldStatuses(ExportWorldStatusesRequest) returns (ExportWorldStatusesResponse);
+  // ImportWorldStatuses reads world-list text into the caller's world's list.
+  // An id the list already has with the same words is unchanged; an id it has
+  // with different words is refused and named, never overwritten. Any
+  // refusal writes nothing: the import lands whole or not at all. Refusals
+  // come back in `errors`, as PutWorldStatus's do, not as a status.
+  // validate_only checks and answers without writing.
+  //
+  // Gated by RPG_AUTHORING_ENABLED, as PutDungeon: it writes.
+  rpc ImportWorldStatuses(ImportWorldStatusesRequest) returns (ImportWorldStatusesResponse);
   // ListScenarios reports every scenario a dungeon may be bound to, and the
   // form each one needs filled in. Ungated, for GetDungeon's reason: it
   // reads a registry and mutates nothing.
@@ -513,6 +557,114 @@ message RenameDungeonRequest {
 // RenameDungeonResponse is empty: OK means the record now lives under
 // `new_key`, and `key` names nothing in the world.
 message RenameDungeonResponse {}
+
+// WorldStatus is one status in a world's list of statuses.
+message WorldStatus {
+  // The status's id in the world's list, `[a-z0-9-]`. Sites, lines, items
+  // and areas name the status by it; on the wire it is the status ref
+  // "dnd5e:statuses:<id>".
+  string id = 1;
+  // The status's display name, as its words give it; empty when they give
+  // none.
+  string name = 2;
+  // The status's words as YAML text, exactly as an author writes them under
+  // the status's id: verbatim, never re-marshalled, so comments, order and
+  // spacing come back as written.
+  string words = 3;
+  // The player id of the world member who staged the status. Who owns a
+  // status is read from this field, as ListDungeons' `owner` is.
+  string owner = 4;
+  // The site keys, in this world and shipped, that name the id. A status
+  // named by any site cannot be deleted. Empty when no site names it.
+  repeated string named_by = 5;
+}
+
+// ListWorldStatusesRequest has no fields: the caller and their world come
+// from the verified request identity, never from the request.
+message ListWorldStatusesRequest {}
+
+// ListWorldStatusesResponse is the caller's world's list, sorted by id.
+// Empty when the world has staged no status.
+message ListWorldStatusesResponse {
+  repeated WorldStatus statuses = 1;
+}
+
+// PutWorldStatusRequest stages one status's words under its id.
+message PutWorldStatusRequest {
+  // The status's id, `[a-z0-9-]`. An id outside it is InvalidArgument, no
+  // body.
+  string id = 1;
+  // The status's words as YAML text, as an author writes them under the id.
+  // The server checks exactly this text and stores exactly this text.
+  string words = 2;
+  // validate_only checks the words and answers without writing anything.
+  bool validate_only = 3;
+}
+
+// PutWorldStatusResponse is delivered only on gRPC OK. Two shapes, told
+// apart by `errors`:
+//
+//   - `errors` empty: the words were accepted. `status` is set, as the list
+//     now holds it (or would, for validate_only).
+//   - `errors` non-empty: the rules refused the words. `status` is unset and
+//     nothing was written.
+message PutWorldStatusResponse {
+  // The status as the list holds it. Unset when `errors` is set.
+  WorldStatus status = 1;
+  // Every refusal of the words, in the rules' words, each naming the path
+  // inside the words it is about (FieldError.path, relative to the status's
+  // words). Empty means accepted.
+  repeated FieldError errors = 2;
+}
+
+// DeleteWorldStatusRequest names one status in the caller's world's list.
+message DeleteWorldStatusRequest {
+  // The status's id.
+  string id = 1;
+}
+
+// DeleteWorldStatusResponse is empty: OK means the status is gone from the
+// list.
+message DeleteWorldStatusResponse {}
+
+// ExportWorldStatusesRequest names what to export.
+message ExportWorldStatusesRequest {
+  // The ids to export. Empty exports the whole list. An id the list does not
+  // have is NotFound, naming it.
+  repeated string ids = 1;
+}
+
+// ExportWorldStatusesResponse is the exported world-list text.
+message ExportWorldStatusesResponse {
+  // World-list text: YAML with a root `statuses:` mapping each id to its
+  // words, each status's words as stored. ImportWorldStatuses reads it.
+  string text = 1;
+}
+
+// ImportWorldStatusesRequest carries world-list text to read into the
+// caller's world's list.
+message ImportWorldStatusesRequest {
+  // World-list text: YAML with a root `statuses:` mapping each id to its
+  // words, as ExportWorldStatuses writes it.
+  string text = 1;
+  // validate_only checks the text against the list and answers without
+  // writing anything.
+  bool validate_only = 2;
+}
+
+// ImportWorldStatusesResponse says what the import did, or would do. When
+// `errors` is non-empty nothing was written, and `added` and `unchanged`
+// say what the text holds that would otherwise have been added or left.
+message ImportWorldStatusesResponse {
+  // The ids the import added to the list (or would add, for validate_only).
+  repeated string added = 1;
+  // The ids the list already had with the same words, left as they were.
+  repeated string unchanged = 2;
+  // Every refusal, each naming its path in the text ("statuses.<id>"): words
+  // the rules refuse, and an id the list already has with different words,
+  // which is never overwritten. Empty means the import was accepted.
+  repeated FieldError errors = 3;
+}
 
 // ListScenariosRequest asks for the whole registry. No fields, and none are
 // coming: the set of scenarios is a property of the SERVER'S rulebook build,

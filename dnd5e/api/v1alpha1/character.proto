@@ -292,6 +292,12 @@ message Character {
   // Derived and read-only. 0 means there is no next level, because the
   // character is at the top of the table — not that the next level is free.
   int32 next_level_threshold = 33;
+
+  // The character's subclass.
+  //
+  // SUBCLASS_UNSPECIFIED until the character reaches its class's subclass
+  // level and takes the subclass choice there.
+  Subclass subclass = 34;
 }
 
 // Character appearance customization for visual rendering.
@@ -534,6 +540,9 @@ message LevelUpRequest {
   //
   // Level-up choices carry CHOICE_SOURCE_CLASS. The level record already says
   // which level a choice belongs to, so the source does not have to.
+  //
+  // At the class's subclass level this includes the subclass choice:
+  // CHOICE_CATEGORY_SUBCLASS with its `subclass` selection.
   repeated ChoiceData choices = 3;
 }
 

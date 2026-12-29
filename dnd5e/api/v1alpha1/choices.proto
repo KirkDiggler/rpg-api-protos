@@ -58,6 +58,7 @@ enum ChoiceCategory {
   CHOICE_CATEGORY_EXPERTISE = 16; // Expertise (double proficiency) choices
   CHOICE_CATEGORY_SUBRACE = 17; // Subrace selection (e.g., High Elf, Mountain Dwarf)
   CHOICE_CATEGORY_TRAITS = 18; // Racial or class traits (e.g., Draconic Ancestry)
+  CHOICE_CATEGORY_SUBCLASS = 19; // Subclass selection at the class's subclass level
 }
 
 // Choice represents any decision point in character creation
@@ -77,6 +78,7 @@ message Choice {
     FightingStyleOptions fighting_style_options = 9;
     SpellOptions spell_options = 10;
     ExpertiseOptions expertise_options = 11;
+    SubclassOptions subclass_options = 12;
     // Add more as needed for other choice types
   }
 }
@@ -145,6 +147,11 @@ message ToolOptions {
 // Fighting styles that can be chosen
 message FightingStyleOptions {
   repeated FightingStyle available = 1;
+}
+
+// Subclass options offered at the class's subclass level
+message SubclassOptions {
+  repeated Subclass available = 1;
 }
 
 // Spells that can be chosen
@@ -254,6 +261,11 @@ message FightingStyleSelection {
   FightingStyle style = 1; // Usually just one
 }
 
+// Selected subclass
+message SubclassSelection {
+  Subclass subclass = 1;
+}
+
 // Selected spells
 message SpellSelection {
   // DEPRECATED: spells travel as ref strings in `spell_refs`; producers no
@@ -294,5 +306,6 @@ message ChoiceData {
     SpellSelection spells = 12;
     ToolSelection tools = 13;
     ExpertiseSelection expertise = 14;
+    SubclassSelection subclass = 15;
   }
 }

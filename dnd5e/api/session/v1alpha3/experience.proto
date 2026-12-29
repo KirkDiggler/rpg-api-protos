@@ -134,27 +134,54 @@ message DropExperience {
   dnd5e.api.session.v1alpha1.Position cell = 3;
 }
 
-// A disclosed wait or no-op. Driven-word cause and machine reason are not
-// player experience. Optional narration is only what this recipient was told.
+// A disclosed wait or no-op. kind is required: unspecified and unrecognized
+// values are invalid. Narration is the legacy StayAct.why sentence only when
+// disclosed to this recipient, never the private driven-word cause or machine
+// internals. Absence does not distinguish a wait from a stay.
 message StayExperience {
   dnd5e.api.session.v1alpha2.Party member = 1;
   optional string narration = 2;
+  StayKind kind = 3;
 }
 
-// An answer's disclosed narration and dice, not its selection machinery.
-// Spoken words and physical activities are separately delivered occurrences.
+enum StayKind {
+  STAY_KIND_UNSPECIFIED = 0;
+  STAY_KIND_WAIT = 1;
+  STAY_KIND_STAY = 2;
+}
+
+// An answer's disclosed narration, outcome word and dice, not its selection
+// machinery. Spoken words and physical activities are separate occurrences.
+// dice belongs to the pick; a deal's dice belong only to temper_deal, never
+// duplicated here. A deal is distinct from a pick, not an assigned temperament.
 message AnswerExperience {
   dnd5e.api.session.v1alpha2.Party who = 1;
   optional string narration = 2;
   AnswerDice dice = 3;
+  optional string outcome_word = 4;
+  optional TemperDeal temper_deal = 5;
 }
 
-// Only the dice information disclosed to this recipient. In particular, this
-// cannot carry table size, candidate rows, selectors or hidden roll sources.
+// Present only for an actual rolled temperament deal disclosed to this
+// recipient, never for an authored or otherwise hidden assigned temperament.
+// Each field contains only disclosed information; absent is unknown, not an
+// invitation to infer a faction, word or roll from a later state or a pick.
+message TemperDeal {
+  dnd5e.api.session.v1alpha2.Party faction = 1;
+  optional string temper = 2;
+  AnswerDice dice = 3;
+}
+
+// Only dice information disclosed to this recipient. die_size is the number
+// of faces on a physical die; table_size is the number of table entries, as in
+// legacy Roll.of. Neither implies the other. Preserve a disclosed zero and
+// leave unknown values absent. Candidate rows, selectors and hidden roll
+// sources are not player experience.
 message AnswerDice {
   repeated int32 faces = 1;
   optional int32 total = 2;
   optional int32 die_size = 3;
+  optional int32 table_size = 4;
 }
 
 // What appeared on the recipient's screen, not the authoring ref that caused it.

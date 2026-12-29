@@ -37,6 +37,17 @@ admin-capable builder/player replacement are separate RPCs. See
 [WorldService](components/world-service.md). This introduces no new gameplay
 request fields or character-transfer contract.
 
+### Personal Story building blocks (`dnd5e/api/session/v1alpha3/`)
+
+The proposed `Checkpoint` pairs a recipient's `PersonalSheet` (world,
+character and scene portions) with a complete `StoryBoundary`. Ordered
+`StoryEvent` results update their owned sheet portions; experience cues record
+disclosed occurrences without becoming state or command authority. These
+shapes are scoped to one session and member, not shared world truth. See
+[Personal StoryService](components/personal-story-service.md) for delivery,
+gaps and migration; runtime capture and consumers are not established by the
+schema.
+
 ### Position (`api/v1alpha1/room_common.proto:9`)
 
 ```proto

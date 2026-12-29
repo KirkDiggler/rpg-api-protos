@@ -1,0 +1,71 @@
+syntax = "proto3";
+
+package dnd5e.api.session.v1alpha3;
+
+import "dnd5e/api/session/v1alpha2/act.proto";
+import "dnd5e/api/session/v1alpha3/character.proto";
+import "dnd5e/api/session/v1alpha3/experience.proto";
+import "dnd5e/api/session/v1alpha3/scene.proto";
+import "dnd5e/api/session/v1alpha3/world.proto";
+
+// StoryEvent is one ordered segment of one player's personal encounter Story.
+// Its body owns its typed result; experience is non-mutating. It carries no
+// NPC internals, transport timestamp, current command authority or hidden cause.
+// Never infer a result from a cue, another seat, the current world or rules.
+//
+// Readers validate a complete delivery before applying any of its mutations.
+// An unknown top-level body, unsupported state-changing variant, missing or
+// malformed required result, or corrupt delivery cannot be safely folded.
+// Reject the entire delivery, retain the prior durable boundary, stop replay
+// and surface a client-detected local gap. Do not repeatedly request the same
+// delivery. A fresh checkpoint can restore live state and start forward replay;
+// it cannot recover or certify playback of the skipped interval.
+//
+// An unknown experience arm is non-mutating by contract and an unknown family
+// is presentation metadata: neither alone may block known mutations in the
+// same delivery. A reader that cannot recognize or present either must report
+// incomplete playback, not claim complete experience replay. An absent or
+// malformed experience body is corrupt; if the reader cannot distinguish an
+// unknown experience arm from a missing body, it must treat it as a local gap.
+message StoryEvent {
+  // Nonempty and identical to the requested session.
+  string session_id = 1;
+  // Opaque delivery identity, not a dense sequence or action identifier. IDs
+  // may be compared only as specified by the service, never incremented.
+  string delivery_id = 2;
+  // World-clock reading at the last folded beat, in rounds; not wall-clock time.
+  uint64 world_tick = 3;
+  // Correlates disclosed segments and consequences of an action; empty for
+  // entries outside an action. It is not a resume cursor or a hidden cause tag.
+  string action_id = 4;
+  // Disclosed verb for action_id, empty when action_id is empty.
+  string action_verb = 5;
+  // Existing director presentation classification and action segment ordinal.
+  // Family describes experience, not which body owns a state result. The
+  // segment is one-based for action segments and zero for other families.
+  dnd5e.api.session.v1alpha2.Family family = 6;
+  int32 action_segment = 7;
+  // Adjacent events with the same delivery_id form one ordered delivery.
+  // Exactly its last event sets end_of_delivery, including a delivery of one.
+  // Buffer until that marker; validate, apply and persist the whole delivery
+  // atomically. If interrupted inside F, discard all of F and resume after the
+  // last complete delivery, not after F. A director may present validated
+  // transitions in order; presentation completion is not the durable boundary.
+  bool end_of_delivery = 8;
+  // Only recipient-disclosed sensing and attribution, when known. A nonempty
+  // perceived.via is allowed only on a non-mutating experience body: shared
+  // observation is testimony, never another player's personal sheet mutation.
+  // Use SharedObservation for relayed sight, floor or secret discoveries.
+  // Any personal change requires a separate result event with empty via.
+  dnd5e.api.session.v1alpha2.Perceived perceived = 9;
+
+  // Exactly one body is required. World, character and scene bodies own
+  // results; experience bodies never mutate the sheet. A result with nonempty
+  // perceived.via violates the contract and rejects the whole delivery.
+  oneof body {
+    WorldEvent world = 20;
+    CharacterEvent character = 21;
+    SceneEvent scene = 22;
+    ExperienceEvent experience = 23;
+  }
+}

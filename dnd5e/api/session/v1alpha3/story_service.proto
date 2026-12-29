@@ -1,0 +1,123 @@
+syntax = "proto3";
+
+package dnd5e.api.session.v1alpha3;
+
+import "dnd5e/api/session/v1alpha3/checkpoint.proto";
+import "dnd5e/api/session/v1alpha3/story_event.proto";
+
+// StoryService serves one player's personal checkpoint and ordered encounter
+// Story. Each call verifies the caller is seated as member_id; an absent
+// session is NOT_FOUND and an unauthorized seat is PERMISSION_DENIED. No
+// Record or command API is implied by this service.
+service StoryService {
+  // Capture the personal sheet and its matching complete boundary atomically.
+  rpc GetCheckpoint(GetCheckpointRequest) returns (GetCheckpointResponse);
+  // Read complete deliveries after a boundary, or an explicit unavailable gap.
+  rpc GetStory(GetStoryRequest) returns (GetStoryResponse);
+  // Catch up after a boundary, then deliver live; lag and gaps terminate it.
+  rpc StreamEvents(StreamEventsRequest) returns (stream StreamEventsResponse);
+}
+
+// session_id and member_id are nonempty; malformed identifiers are
+// INVALID_ARGUMENT. Authorization and session existence use the service rules.
+message GetCheckpointRequest {
+  string session_id = 1;
+  string member_id = 2;
+}
+
+message GetCheckpointResponse {
+  Checkpoint checkpoint = 1;
+}
+
+// session_id and member_id are nonempty. A request boundary must be explicit
+// and originate from the same seat and session's checkpoint or a successfully
+// applied complete delivery. A malformed, missing, unknown, partial, or
+// cross-context boundary is INVALID_ARGUMENT, not the beginning or the oldest
+// retained history. A recognized boundary whose following history has expired
+// is instead reported as a StoryGap.
+message GetStoryRequest {
+  string session_id = 1;
+  string member_id = 2;
+  StoryBoundary after = 3;
+  // Requested maximum events; zero, negative, or above the server maximum uses
+  // the server maximum. A complete same-ID delivery may exceed the limit.
+  int32 limit = 4;
+}
+
+// Exactly one result is required. The server may return a complete prefix in
+// a page with more=true before returning a gap on the next request; never hide
+// a gap in a successful empty or partial page.
+message GetStoryResponse {
+  oneof result {
+    StoryPage page = 1;
+    StoryGap gap = 2;
+  }
+}
+
+// Events are delivered in Story order, with same-ID events adjacent and in
+// their original order. A completed ID never recurs, and successive deliveries
+// have strictly increasing IDs. IDs are opaque ordering keys, not dense
+// numbers: compare their strings for order, never infer missing events from
+// numeric gaps. A page ends only after end_of_delivery. more=true requires a
+// nonempty page; continue after its final complete delivery_id. An empty page
+// with more=false means caught up, not a gap. The reader commits only after
+// validating and applying each whole delivery.
+message StoryPage {
+  repeated StoryEvent events = 1;
+  bool more = 2;
+}
+
+// The same boundary validation and INVALID_ARGUMENT rules as GetStory apply.
+message StreamEventsRequest {
+  string session_id = 1;
+  string member_id = 2;
+  StoryBoundary after = 3;
+}
+
+// Exactly one item is required. Lagged and gap are terminal: no events follow.
+// Transport failure can interrupt a delivery; discard its incomplete suffix
+// and resume from the last complete, successfully applied boundary.
+message StreamEventsResponse {
+  oneof item {
+    StoryEvent event = 1;
+    StoryLagged lagged = 2;
+    StoryGap gap = 3;
+  }
+}
+
+// Lag is not a gap. The server ends the stream at a complete delivery boundary
+// rather than skip. last_complete is the last complete delivery delivered on
+// this stream, or the exact requested boundary if no delivery was delivered,
+// including an explicit beginning. If the reader validated and applied it,
+// use GetStory or reopen the stream after it; otherwise use the reader's last
+// successfully applied boundary. Subsequent retention loss can still yield a
+// gap; lag alone never authorizes a restart or a silent skip.
+message StoryLagged {
+  StoryBoundary last_complete = 1;
+}
+
+// StoryGap marks an unavailable interval immediately after last_complete. No
+// claim is made about its length, contents or ending. It is not a cursor past
+// the gap. For GetStory last_complete is the requested boundary; for a stream
+// it is the last complete delivery delivered, or the request boundary if none.
+// The server emits no incomplete delivery as part of a gap. The reader retains
+// only its own last successfully applied complete boundary. Obtain a fresh
+// checkpoint to restore present state; never append the oldest retained events,
+// invent missing results, or report the skipped interval as replayed. Recovery
+// is forward-only from that checkpoint. A reader may still replay complete
+// history it retained with its own sheet, but cannot replay across the gap.
+// The server does not reconstruct history or provide a checkpoint on the far
+// side of the gap; retained events before the fresh checkpoint are not made
+// replayable by it.
+message StoryGap {
+  StoryBoundary last_complete = 1;
+  StoryGapReason reason = 2;
+}
+
+// Expiration and absent historical facts have different operational causes;
+// neither is ordinary lag nor evidence that a present read replays the past.
+enum StoryGapReason {
+  STORY_GAP_REASON_UNSPECIFIED = 0;
+  STORY_GAP_REASON_EXPIRED = 1;
+  STORY_GAP_REASON_MISSING_SOURCE = 2;
+}

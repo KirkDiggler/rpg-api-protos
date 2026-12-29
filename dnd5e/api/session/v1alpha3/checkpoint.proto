@@ -1,0 +1,43 @@
+syntax = "proto3";
+
+package dnd5e.api.session.v1alpha3;
+
+import "dnd5e/api/session/v1alpha3/character.proto";
+import "dnd5e/api/session/v1alpha3/scene.proto";
+import "dnd5e/api/session/v1alpha3/world.proto";
+
+// StoryBoundary is an exclusive resume point in this seat's v1alpha3 Story.
+// It must select exactly one case. Beginning means before any personal Act,
+// not the oldest retained Act. An id is nonempty and names a complete group,
+// never a partial run. It is opaque and belongs only to this session, member
+// and contract version; a v1alpha2 cursor is not necessarily a valid boundary.
+message StoryBoundary {
+  oneof position {
+    StoryBeginning beginning = 1;
+    string after_id = 2;
+  }
+}
+
+// StoryBeginning explicitly identifies the boundary before the first Act.
+message StoryBeginning {}
+
+// PersonalSheet is a single recipient's foldable view, not live authority.
+// All three parts are required, even when empty, and belong to the same
+// session, member and checkpoint boundary. Apply events only to their named
+// owned portion; preserve independent knowledge from other channels.
+message PersonalSheet {
+  WorldSheet world = 1;
+  CharacterSheet character = 2;
+  SceneSheet scene = 3;
+}
+
+// Checkpoint is an atomic, consistent read of one seat's sheet and the exact
+// complete Story boundary included in it. The nonempty member must equal
+// sheet.character.member. A fresh checkpoint restores the
+// present; it does not establish that an unavailable interval was replayed.
+message Checkpoint {
+  string session = 1;
+  string member = 2;
+  PersonalSheet sheet = 3;
+  StoryBoundary boundary = 4;
+}

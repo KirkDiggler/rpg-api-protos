@@ -1,0 +1,388 @@
+syntax = "proto3";
+
+package dnd5e.api.session.v1alpha3;
+
+import "dnd5e/api/session/v1alpha1/types.proto";
+import "dnd5e/api/session/v1alpha2/act.proto";
+
+// A recipient's historical world, not live authority. The containing
+// checkpoint identifies session, recipient and complete Story boundary. It
+// must be captured consistently with that boundary; this message has no seq.
+// A relayed observation is not the recipient's own knowledge. No hidden
+// source data, current read, collision calculation or selector may fill gaps.
+//
+// Crosswalk (each listed event is the sole writer of its named unit):
+// atlas -> AtlasReplaced, CellsDiscovered, SecretDiscovered;
+// own_position -> OwnPositionChanged; identities -> IdentityChanged;
+// sights -> SightChange; other_senses -> SenseChange; beliefs -> BeliefChanged;
+// visible_cells -> VisibilityChanged; props -> PropChanged;
+// doors -> DoorChanged; door_work -> DoorWorkChanged; areas -> AreasChanged;
+// sneaking -> SneakingChanged; watch_zones -> WatchZonesChanged;
+// discovery_sharing -> DiscoverySharingChanged; facts -> FactLearned;
+// faction_stances -> FactionStanceChanged; machines -> MachineStateChanged.
+// Walk/Relocate experience and inventory are owned elsewhere. Their bodies
+// must not also write these units; emit the corresponding world result once.
+//
+// Unless otherwise specified, a keyed result replaces exactly one entry; a
+// removal deletes exactly that entry. Complete lists replace the whole list;
+// empty clears it. Required result messages and oneof alternatives must be
+// present; event keys must be nonempty and match the result's key. Collection
+// keys (including fact refs, positions, area IDs and watcher IDs) are unique.
+// Located shapes require a matching prop ID and a present placement. Duplicate
+// keys, missing required results and invalid references are malformed, not
+// permission to guess. Unsupported transitions stop faithful replay at the
+// last complete delivery boundary.
+message WorldSheet {
+  // Atlas, visible_cells and areas are required complete values, even empty.
+  WorldAtlas atlas = 1;
+  // Absent means no known self position; the origin is a present Position.
+  dnd5e.api.session.v1alpha1.Position own_position = 2;
+  repeated dnd5e.api.session.v1alpha1.PublicMemberInfo identities = 3;
+  repeated SightObservation sights = 4;
+  repeated SenseHolding other_senses = 5;
+  repeated ObserverBelief beliefs = 6;
+  CellSet visible_cells = 7;
+  repeated PropObservation props = 8;
+  repeated dnd5e.api.session.v1alpha1.DoorSighting doors = 9;
+  repeated DoorWork door_work = 10;
+  AreaSet areas = 11;
+  // Absent means unsupported or not established, not false.
+  optional bool sneaking = 12;
+  // Absent means unsupported or not established; present empty means none.
+  WatchZoneSet watch_zones = 13;
+  // Absent means unsupported or not established, never false.
+  optional bool discovery_sharing = 14;
+  repeated string facts = 15;
+  repeated FactionStance faction_stances = 16;
+  repeated MachineState machines = 17;
+}
+
+// Fixed recipient-permitted geometry only. This is a full atlas, not a live
+// response bundle: mutable doors and props have their own observation units.
+// Region cells and ground paint are complete for the known portion. Cells,
+// sealed cells and all geometry are only what this recipient has learned.
+// Replacing an atlas does not replace current visibility or observations.
+message WorldAtlas {
+  dnd5e.api.session.v1alpha1.GridKind grid = 1;
+  dnd5e.api.session.v1alpha1.HexLayout layout = 2;
+  repeated dnd5e.api.session.v1alpha1.Position cells = 3;
+  repeated dnd5e.api.session.v1alpha1.AtlasRegion regions = 4;
+  repeated dnd5e.api.session.v1alpha1.AtlasProp props = 5;
+  repeated dnd5e.api.session.v1alpha1.AtlasPlacedProp placed = 6;
+  repeated dnd5e.api.session.v1alpha1.AtlasBoundary boundaries = 7;
+  repeated dnd5e.api.session.v1alpha1.AtlasDoorway doorways = 8;
+  repeated dnd5e.api.session.v1alpha1.AtlasSegment segments = 9;
+  repeated dnd5e.api.session.v1alpha1.Position sealed = 10;
+  repeated dnd5e.api.session.v1alpha1.AtlasExit exits = 11;
+  dnd5e.api.session.v1alpha1.AtlasStart start = 12;
+  string dungeon_key = 13;
+  repeated dnd5e.api.session.v1alpha1.AtlasStructuralWall structural_walls = 14;
+  repeated dnd5e.api.session.v1alpha1.AtlasStructuralDoor structural_doors = 15;
+  repeated dnd5e.api.session.v1alpha1.PropPresentation prop_presentations = 16;
+}
+
+// This is a body union, not the Story delivery envelope. Each event is for
+// the one recipient established by that envelope, and has exactly one body.
+message WorldEvent {
+  oneof body {
+    AtlasReplaced atlas_replaced = 1;
+    CellsDiscovered cells_discovered = 2;
+    SecretDiscovered secret_discovered = 3;
+    OwnPositionChanged own_position_changed = 4;
+    IdentityChanged identity_changed = 5;
+    SightChange sight_change = 6;
+    SenseChange sense_change = 7;
+    BeliefChanged belief_changed = 8;
+    VisibilityChanged visibility_changed = 9;
+    PropChanged prop_changed = 10;
+    DoorChanged door_changed = 11;
+    DoorWorkChanged door_work_changed = 12;
+    AreasChanged areas_changed = 13;
+    SneakingChanged sneaking_changed = 14;
+    WatchZonesChanged watch_zones_changed = 15;
+    DiscoverySharingChanged discovery_sharing_changed = 16;
+    FactLearned fact_learned = 17;
+    FactionStanceChanged faction_stance_changed = 18;
+    MachineStateChanged machine_state_changed = 19;
+  }
+}
+
+// All three atlas events replace the entire atlas with a present result. The
+// discovery variants retain the experienced kind and release boundary. A
+// producer includes previously known geometry and full wall opening lists;
+// an empty openings list clears a wall's cuts. It must not add undisclosed
+// geometry or remove known floor. This deliberately trades bandwidth for
+// unambiguous application; wall openings are complete replacement lists.
+message AtlasReplaced {
+  WorldAtlas atlas = 1;
+}
+message CellsDiscovered {
+  WorldAtlas atlas = 1;
+  // Newly learned cells, including unowned scenery; unique and in atlas.cells.
+  repeated dnd5e.api.session.v1alpha1.Position cells = 2;
+}
+message SecretDiscovered {
+  string concealment_id = 1;
+  WorldAtlas atlas = 2;
+}
+
+message OwnPositionChanged {
+  oneof result {
+    dnd5e.api.session.v1alpha1.Position position = 1;
+    UnknownPosition unknown = 2;
+  }
+}
+message UnknownPosition {}
+
+// Identity is a captured public row, never an unseen later roster read.
+// Key: PublicMemberInfo.id. The full row is replaced or explicitly removed.
+message IdentityChanged {
+  string subject = 1;
+  oneof result {
+    dnd5e.api.session.v1alpha1.PublicMemberInfo identity = 2;
+    RemovedIdentity removed = 3;
+  }
+}
+message RemovedIdentity {}
+
+// Complete sight testimony for one subject. A lost sight can retain the last
+// Seen body; later seeing its old cell empty replaces that body with unknown,
+// without another loss or any inference about destination. Seen carries the
+// observed standing, equipment and optional compass facing (0 is north).
+// Sight currency is independent of other sense holdings and observer beliefs.
+// A result requires confirmed_at, status and a location alternative; a
+// present Seen requires its position. current_via contains the actual current
+// channels and is empty for memory; status and channel currency must agree.
+message SightObservation {
+  string subject = 1;
+  string status = 2;
+  repeated string current_via = 3;
+  optional uint64 confirmed_at = 4;
+  oneof location {
+    dnd5e.api.session.v1alpha1.Seen seen = 5;
+    UnknownPosition unknown = 6;
+  }
+}
+message SightChange {
+  string subject = 1;
+  oneof result {
+    SightObservation observation = 2;
+    RemovedSight removed = 3;
+  }
+}
+message RemovedSight {}
+
+// Other channels are independently keyed by (subject, channel), not by
+// subject alone. Sight is reserved for SightObservation. Testimony is captured
+// at disclosure time; no raw intel payload or private source bytes cross here.
+// The complete current_via list contains the actual current channels; empty
+// means a retained memory. A holding requires status, confirmed_at and exactly
+// one supported testimony matching its channel. An unsupported channel or
+// missing testimony is a replay gap, never a guessed sighting or no-op.
+message SenseHolding {
+  string subject = 1;
+  // "hearing" identifies sound testimony; other channels require a supported
+  // typed alternative before they can be folded.
+  string channel = 2;
+  oneof testimony {
+    dnd5e.api.session.v1alpha2.Sound sound = 3;
+  }
+  string status = 4;
+  repeated string current_via = 5;
+  optional uint64 confirmed_at = 6;
+}
+message SenseChange {
+  string subject = 1;
+  string channel = 2;
+  oneof result {
+    SenseHolding holding = 3;
+    RemovedSense removed = 4;
+  }
+}
+message RemovedSense {}
+
+// The observer's disclosed stance is belief, not the subject's actual faction.
+message ObserverBelief {
+  string subject = 1;
+  string stance = 2;
+}
+message BeliefChanged {
+  string subject = 1;
+  oneof result {
+    ObserverBelief belief = 2;
+    RemovedBelief removed = 3;
+  }
+}
+message RemovedBelief {}
+
+message CellSet {
+  repeated dnd5e.api.session.v1alpha1.Position cells = 1;
+}
+
+// Required complete result, including a present empty set. Visibility can
+// shrink without removing any known cells from the atlas. Every visible cell
+// must already be known in the atlas.
+message VisibilityChanged {
+  CellSet visible_cells = 1;
+}
+
+// One snapshot keyed by prop_id. A positive empty observation retains identity
+// but asserts only that the former placement is empty; unknown is not that
+// assertion. Neither reveals a carrier. Presentation is present only on a
+// located observation, never obtained from a newer live pose.
+message PropObservation {
+  string prop_id = 1;
+  string name = 2;
+  string status = 3;
+  repeated string current_via = 4;
+  optional uint64 confirmed_at = 5;
+  oneof placement {
+    LocatedCellProp cell = 6;
+    LocatedFootprintProp footprint = 7;
+    UnknownPosition unknown = 8;
+    ObservedEmptyProp observed_empty = 9;
+  }
+}
+message LocatedCellProp {
+  dnd5e.api.session.v1alpha1.AtlasProp prop = 1;
+  dnd5e.api.session.v1alpha1.PropPresentation presentation = 2;
+}
+message LocatedFootprintProp {
+  dnd5e.api.session.v1alpha1.AtlasPlacedProp prop = 1;
+  dnd5e.api.session.v1alpha1.PropPresentation presentation = 2;
+}
+message ObservedEmptyProp {}
+message PropChanged {
+  string prop_id = 1;
+  oneof result {
+    PropObservation observation = 2;
+    RemovedProp removed = 3;
+  }
+}
+message RemovedProp {}
+
+// A structural doorway alone does not establish an observed mutable state.
+// Key: DoorSighting.door.door; replace the complete observation and lock.
+message DoorChanged {
+  string door_id = 1;
+  oneof result {
+    dnd5e.api.session.v1alpha1.DoorSighting observation = 2;
+    RemovedDoor removed = 3;
+  }
+}
+message RemovedDoor {}
+
+// Worker testimony is independent of door state and sight. Idle is a positive
+// observation; removal means no held work testimony, not necessarily idle.
+message DoorWork {
+  string door_id = 1;
+  oneof state {
+    string worker_id = 2;
+    DoorIdle idle = 3;
+  }
+}
+message DoorIdle {}
+message DoorWorkChanged {
+  string door_id = 1;
+  oneof result {
+    DoorWork work = 2;
+    RemovedDoorWork removed = 3;
+  }
+}
+message RemovedDoorWork {}
+
+message AreaSet {
+  repeated dnd5e.api.session.v1alpha1.SightArea areas = 1;
+}
+message AreasChanged {
+  AreaSet areas = 1;
+}
+message WatchZone {
+  string watcher = 1;
+  repeated dnd5e.api.session.v1alpha1.Position cells = 2;
+}
+message WatchZoneSet {
+  repeated WatchZone zones = 1;
+}
+
+// Set a complete list, including empty, or explicitly clear it to unsupported
+// or not established. No missing result silently changes the previous value.
+message WatchZonesChanged {
+  oneof result {
+    WatchZoneSet watch_zones = 1;
+    WorldUnsupported unsupported = 2;
+  }
+}
+
+// A present false is a result. Explicit unsupported clears field presence;
+// an unset oneof is invalid and cannot be interpreted as false or unchanged.
+message SneakingChanged {
+  oneof result {
+    bool sneaking = 1;
+    WorldUnsupported unsupported = 2;
+  }
+}
+message DiscoverySharingChanged {
+  oneof result {
+    bool sharing = 1;
+    WorldUnsupported unsupported = 2;
+  }
+}
+
+// Marks that the corresponding personal value is unsupported or not yet
+// established. This is not an assertion that its value is false or empty.
+message WorldUnsupported {}
+
+// An unordered disclosed faction relationship, separate from ObserverBelief.
+// Both faction IDs are nonempty, in lexicographic order, and key one entry.
+// A pair may name the same faction twice. This is testimony disclosed to the recipient, never live authority
+// or permission to infer a hidden relationship.
+message FactionPair {
+  string first = 1;
+  string second = 2;
+}
+message FactionStance {
+  FactionPair pair = 1;
+  string stance = 2;
+}
+
+// Replaces or removes exactly this pair. A supplied stance must be nonempty
+// and its pair must match. Cause is historical disclosure only; absence means
+// withheld or unrecorded, not permission to derive it from a hidden source.
+message FactionStanceChanged {
+  FactionPair pair = 1;
+  oneof result {
+    FactionStance stance = 2;
+    RemovedFactionStance removed = 3;
+  }
+  optional string cause = 4;
+}
+message RemovedFactionStance {}
+
+// One disclosed machine state keyed by subject kind and ID, not a belief and
+// not an instruction to run the machine. Only disclosed states are retained.
+message MachineState {
+  dnd5e.api.session.v1alpha2.Party subject = 1;
+  string state = 2;
+}
+
+// Replaces or removes exactly this subject's state. The result subject must
+// match and the replacement state must be nonempty. From and reason preserve
+// only disclosed transition experience; absence is not inferred from the
+// previous state or a hidden cause. No duplicate experience cue mutates this.
+message MachineStateChanged {
+  dnd5e.api.session.v1alpha2.Party subject = 1;
+  oneof result {
+    MachineState state = 2;
+    RemovedMachineState removed = 3;
+  }
+  optional string from = 4;
+  optional string reason = 5;
+}
+message RemovedMachineState {}
+
+// Learn once as a set, but repeated disclosed speech remains separate
+// experience. The fact ref is nonempty and recipient-disclosed.
+message FactLearned {
+  string fact_ref = 1;
+}

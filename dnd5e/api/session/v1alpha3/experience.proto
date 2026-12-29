@@ -1,0 +1,175 @@
+syntax = "proto3";
+
+package dnd5e.api.session.v1alpha3;
+
+import "dnd5e/api/session/v1alpha2/act.proto";
+import "dnd5e/api/session/v1alpha2/act_geometry.proto";
+
+// ExperienceEvent is one typed, non-mutating occurrence as disclosed to one
+// recipient. Its surrounding Story envelope owns identity, order, action
+// correlation, delivery groups and perception provenance. None is a command
+// or live authority. Apply no sheet changes from these cues: separate typed
+// WorldEvent, CharacterEvent and SceneEvent bodies own resulting values, and
+// may accompany a cue under the same delivery ID. A cue can matter even when
+// no value changes; do not coalesce repeated occurrences or infer a missing cue
+// from a final value. Reused v1alpha2 payload values are historical testimony,
+// not a second source of sheet authority.
+//
+// A producer projects at the time of the occurrence, not from a later read.
+// Emit only the facts this recipient was entitled to perceive; reused v1alpha2
+// fields, including cause and reason, never authorize hidden tags or source data.
+// An absent fact is not an invitation to infer it; unsupported history requires a gap, not a
+// fabricated cue. This file does not define the gap or the Story envelope.
+//
+// v1alpha2 Act.body crosswalk (all results below are separately owned):
+// walk -> walk; relocate -> relocate; attack -> attack; cast -> cast;
+// activate -> activate; death_save -> death_save; loot -> loot; hold -> hold;
+// drop -> drop; door -> door; equip -> equip; stay -> stay; sneak -> sneak;
+// rest -> rest; table_answer -> table_answer; barred -> barred; speech ->
+// speech; interact -> interact; show -> show; save -> save. Door, inventory,
+// health, effects, resources, budgets, prop placement, fact and other sheet
+// results must be supplied by their respective result owners when affected.
+//
+// state -> downed, concentration_ended, condition_removed, experience_granted;
+// WorldEvent owns disclosed faction-pair stance and machine changes, including
+// their disclosed cause/from/reason. Observer belief remains independent.
+// perception.heard -> heard; perception.discovery -> discovery; sighted,
+// revealed and cells require WorldEvent results. A check does not reveal cells.
+// clock.fight_formed / fight_joined -> initiative, alongside CharacterEvent's
+// complete fight result; wake_cut -> wake_cut. CharacterEvent owns initiative
+// order, membership, rounds, handoff and dissolution; SceneEvent owns ticks,
+// membership, arrival, scene lifecycle, questions and waits. Initiative rolls,
+// surprise and first eligible round must not disappear merely because an order
+// is supplied. table_step belongs to SceneEvent, including disclosed dice and
+// the resulting table; private payment belongs to CharacterEvent.
+// Deprecated speak is replaced by speech and, for a separate answer,
+// table_answer; deprecated arrest has no replacement conversation event and
+// must not be consumed as one. Refused legacy entries are an unavailable
+// history gap, not a successful experience or an invented body.
+message ExperienceEvent {
+  oneof body {
+    WalkExperience walk = 1;
+    dnd5e.api.session.v1alpha2.RelocateAct relocate = 2;
+    dnd5e.api.session.v1alpha2.AttackAct attack = 3;
+    dnd5e.api.session.v1alpha2.CastAct cast = 4;
+    dnd5e.api.session.v1alpha2.ActivateAct activate = 5;
+    dnd5e.api.session.v1alpha2.DeathSaveAct death_save = 6;
+    dnd5e.api.session.v1alpha2.LootAct loot = 7;
+    dnd5e.api.session.v1alpha2.HoldAct hold = 8;
+    dnd5e.api.session.v1alpha2.DropAct drop = 9;
+    dnd5e.api.session.v1alpha2.DoorAct door = 10;
+    dnd5e.api.session.v1alpha2.EquipAct equip = 11;
+    dnd5e.api.session.v1alpha2.StayAct stay = 12;
+    dnd5e.api.session.v1alpha2.SneakAct sneak = 13;
+    dnd5e.api.session.v1alpha2.RestAct rest = 14;
+    // TableAnswer.selector is the historical outcome word, not a live
+    // selector. Deprecated say/to are not used; speech owns those disclosures.
+    dnd5e.api.session.v1alpha2.TableAnswer table_answer = 15;
+    dnd5e.api.session.v1alpha2.BarredAct barred = 16;
+    dnd5e.api.session.v1alpha2.Speech speech = 17;
+    dnd5e.api.session.v1alpha2.InteractAct interact = 18;
+    dnd5e.api.session.v1alpha2.ShowAct show = 19;
+    dnd5e.api.session.v1alpha2.SaveResult save = 20;
+    DownedExperience downed = 21;
+    ConcentrationEndedExperience concentration_ended = 23;
+    ConditionRemovedExperience condition_removed = 24;
+    ExperienceGranted experience_granted = 25;
+    dnd5e.api.session.v1alpha2.Sound heard = 27;
+    dnd5e.api.session.v1alpha2.DiscoveryCheck discovery = 28;
+    InitiativeExperience initiative = 29;
+    dnd5e.api.session.v1alpha2.WakeCut wake_cut = 30;
+    RollExperience roll = 31;
+  }
+}
+
+// WalkExperience is one continuous witnessed stretch of successful movement,
+// never a requested route. anchor is the disclosed starting placement; each
+// landing is one witnessed step, including repeated cells. A continuation
+// repeats its preceding endpoint as anchor, not as another step. Split the
+// stretch at each personal consequence: deliver the preceding disclosed
+// occurrence, then its consequence, then the continuation, in Story order.
+// Ordered events and groups are the playback default, not a scheduling graph.
+// cue_id is nonempty and unique among walk stretches within the delivery ID;
+// it is neither an ordering key nor a live selector.
+//
+// End a stretch at loss of sight. A later sighting is a fresh placement, not
+// an edge from the old position. Never bridge hidden cells or expose an unseen
+// continuation. If a door opens and exposes a mover before the crossing, the
+// opening, learned cells and fresh sighting precede the later crossing.
+message WalkExperience {
+  string cue_id = 1;
+  dnd5e.api.session.v1alpha2.Party mover = 2;
+  dnd5e.api.session.v1alpha2.Position anchor = 3;
+  repeated dnd5e.api.session.v1alpha2.WalkStep landings = 4;
+  // Only the cause disclosed to this recipient; empty when not disclosed.
+  string cause = 5;
+  dnd5e.api.session.v1alpha2.MoveKind kind = 6;
+}
+
+// DownedExperience records the fall, not the resulting life or health state.
+message DownedExperience {
+  dnd5e.api.session.v1alpha2.Party party = 1;
+  dnd5e.api.session.v1alpha2.Downed detail = 2;
+}
+
+// ConcentrationEndedExperience preserves the disclosed spell and reason.
+message ConcentrationEndedExperience {
+  dnd5e.api.session.v1alpha2.Party party = 1;
+  dnd5e.api.session.v1alpha2.ConcentrationEnded detail = 2;
+}
+
+// ConditionRemovedExperience preserves the disclosed condition and reason;
+// an exact resulting condition set or instance removal is separately owned.
+message ConditionRemovedExperience {
+  dnd5e.api.session.v1alpha2.Party party = 1;
+  dnd5e.api.session.v1alpha2.ConditionLifted detail = 2;
+}
+
+// ExperienceGranted records a grant, not an instruction to add to a total.
+message ExperienceGranted {
+  repeated ExperienceGrantCue grants = 1;
+}
+
+// ExperienceGrantCue is one disclosed share of a grant. The resulting total
+// belongs to CharacterEvent, not to this occurrence.
+message ExperienceGrantCue {
+  string character = 1;
+  int32 amount = 2;
+}
+
+// InitiativeExperience preserves disclosed rolls and surprise. The fight
+// result and initiative order are owned by CharacterEvent. The optional join
+// detail is required for a join and identifies its distinct first eligible
+// round; formation has no join. Members placed without a roll have no roll entry.
+message InitiativeExperience {
+  repeated dnd5e.api.session.v1alpha2.InitiativeRoll rolls = 1;
+  repeated dnd5e.api.session.v1alpha2.Party surprised = 2;
+  InitiativeJoin join = 3;
+}
+
+// This is disclosed experience, not another fight mutation. Both rounds must
+// be present; neither is calculated from the other or from the current fight.
+message InitiativeJoin {
+  dnd5e.api.session.v1alpha2.Party member = 1;
+  optional int32 round = 2;
+  optional int32 first_round = 3;
+}
+
+// RollExperience supports an independently disclosed roll, including an
+// otherwise invisible check that changes no state. No event means no disclosed
+// occurrence. An occurrence-only body reveals no face, total, label, DC or
+// target. A disclosed result carries only what its author permitted. A label is
+// optional independently of result disclosure; do not invent an accessible
+// label, physical die face or hidden target for an unlabeled occurrence.
+message RollExperience {
+  // label is present only when the check's name was disclosed. Present empty
+  // is distinct from absent and must not be replaced by an inferred name.
+  optional string label = 1;
+  oneof disclosure {
+    RollOccurrence occurrence = 2;
+    dnd5e.api.session.v1alpha2.Roll result = 3;
+  }
+}
+
+// RollOccurrence indicates that a roll happened without disclosing its result.
+message RollOccurrence {}

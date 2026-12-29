@@ -1,0 +1,56 @@
+syntax = "proto3";
+
+package dnd5e.api.session.v1alpha3;
+
+import "dnd5e/api/session/v1alpha2/act.proto";
+import "dnd5e/api/session/v1alpha3/character.proto";
+import "dnd5e/api/session/v1alpha3/experience.proto";
+import "dnd5e/api/session/v1alpha3/scene.proto";
+import "dnd5e/api/session/v1alpha3/world.proto";
+
+// Act is one ordered segment of one recipient's Story. Its body owns its
+// typed result; experience-only bodies need not change the sheet. Nothing
+// here grants current command authority or discloses a hidden cause.
+//
+// Readers apply only supported, complete transitions to the preceding personal
+// sheet, in delivery order. An unknown body or classification, unknown
+// state-changing variant, malformed or missing required result is not a no-op:
+// reject the whole group, retain the prior durable boundary and do not claim successful replay. Do not
+// infer a result from a cue, another seat, the current world or game rules.
+message Act {
+  // Nonempty and identical to the requested session.
+  string session = 1;
+  // Opaque delivery identity, not a dense sequence or action identifier. IDs
+  // may be compared only as specified by the service, never incremented.
+  string id = 2;
+  // World-clock reading at the last folded beat, in rounds.
+  uint64 at = 3;
+  // Correlates disclosed segments and consequences of an action; empty for
+  // entries outside an action. It is not a resume cursor or a hidden cause tag.
+  string act = 4;
+  // Disclosed verb for act, empty when act is empty.
+  string verb = 5;
+  // Existing director presentation classification and segment ordinal. Family
+  // describes the experience, not which body owns a state result. Segment is
+  // one-based for action segments and zero for other families.
+  dnd5e.api.session.v1alpha2.Family family = 6;
+  int32 segment = 7;
+  // All adjacent acts with the same id form one ordered delivery group. Exactly
+  // its last act sets run_end, including a group of one. Buffer until run_end;
+  // apply and persist the entire group atomically. If interrupted inside F,
+  // discard all of F and resume after the last complete group, not after F.
+  // A director may present validated transitions in their original order;
+  // presentation completion is distinct from the durable group boundary.
+  bool run_end = 8;
+  // Only recipient-disclosed sensing and attribution, when known.
+  dnd5e.api.session.v1alpha2.Perceived perceived = 9;
+
+  // Exactly one known, complete body is required. Nested body variants carry
+  // their own disclosed presentation and result facts; no generic edits list.
+  oneof body {
+    WorldEvent world = 20;
+    CharacterEvent character = 21;
+    SceneEvent scene = 22;
+    ExperienceEvent experience = 23;
+  }
+}

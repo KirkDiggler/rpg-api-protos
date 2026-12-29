@@ -13,7 +13,7 @@ import "dnd5e/api/session/v1alpha2/act.proto";
 // Repeated pools may be empty. Nested optional messages specify their own
 // absence and replacement semantics. Scene and world time are owned elsewhere.
 message CharacterSheet {
-  // Nonempty, immutable for this sheet and equal to Checkpoint.member. No
+  // Nonempty, immutable for this sheet and equal to Checkpoint.member_id. No
   // event changes it; another seat requires its own checkpoint.
   string member = 1;
   CharacterHealth health = 2;
@@ -118,9 +118,12 @@ message CharacterPool {
   int32 maximum = 4;
 }
 
-// Active with all counters zero is exhausted, not inactive. A missing state
-// is invalid. Capacities are named provider-supplied remaining grants; no
-// declaration or permission can be inferred from this historical budget.
+// Historical display only: retain resulting balances in order so a replay can
+// render a spend and a subsequent refresh even within one delivery. Never infer
+// affordability, a declaration, or permission from these values; current
+// authority comes from live provider declarations (toolkit ADR-0042). Active
+// with all counters zero is exhausted, not inactive. A missing state is invalid.
+// Capacities are named provider-supplied remaining grants.
 message CharacterBudget {
   oneof state {
     CharacterBudgetActive active = 1;
@@ -129,12 +132,11 @@ message CharacterBudget {
 }
 
 message CharacterBudgetActive {
-  int32 turn = 1;
-  int32 actions_remaining = 2;
-  int32 bonus_actions_remaining = 3;
-  int32 reactions_remaining = 4;
-  int32 movement_remaining_feet = 5;
-  map<string, int32> capacities = 6;
+  int32 actions_remaining = 1;
+  int32 bonus_actions_remaining = 2;
+  int32 reactions_remaining = 3;
+  int32 movement_remaining_feet = 4;
+  map<string, int32> capacities = 5;
 }
 
 message CharacterBudgetInactive {}
@@ -185,8 +187,8 @@ message CharacterDisclosedParticipant {
   bool concentrating = 4;
 }
 
-// A typed personal Story result, carried by the enclosing ordered Act envelope.
-// Exactly one body is required. Apply only its named unit; do not infer changes
+// A typed personal Story result, carried by the enclosing ordered StoryEvent
+// envelope. Exactly one body is required. Apply only its named unit; do not infer changes
 // to other units. Distinct results stay ordered even if their net change is
 // zero, including a spend followed by a refresh in the same command. A missing
 // required result or an invalid transition stops the fold at the last verified

@@ -2,8 +2,9 @@ syntax = "proto3";
 
 package dnd5e.api.session.v1alpha3;
 
+import "dnd5e/api/session/v1alpha1/service.proto";
+import "dnd5e/api/session/v1alpha1/types.proto";
 import "dnd5e/api/session/v1alpha2/act.proto";
-import "dnd5e/api/session/v1alpha2/act_geometry.proto";
 import "dnd5e/api/session/v1alpha2/table.proto";
 
 // SceneSheet is only the scene-owned portion of one recipient's checkpoint.
@@ -21,8 +22,8 @@ message SceneSheet {
   repeated SceneTable tables = 7;
 }
 
-// SceneEvent is a typed body in a surrounding ordered personal Act. It carries
-// no delivery ID, sequence or cursor. An unset or unsupported body is not a
+// SceneEvent is a typed body in an ordered personal StoryEvent. It carries no
+// delivery ID, sequence or cursor. An unset or unsupported body is not a
 // successful fold. Apply each body in delivery order, never as a generic patch.
 message SceneEvent {
   oneof body {
@@ -32,15 +33,14 @@ message SceneEvent {
     SceneTick tick = 4;
     SceneMemberJoined member_joined = 5;
     SceneMemberExited member_exited = 6;
-    SceneArrival arrival = 7;
-    SceneWaitSet wait_set = 8;
-    SceneWaitCleared wait_cleared = 9;
-    SceneOfferOpened offer_opened = 10;
-    SceneOfferClosed offer_closed = 11;
-    SceneTableSet table_set = 12;
-    SceneTableCleared table_cleared = 13;
-    SceneTableStep table_step = 14;
-    SceneOfferReplaced offer_replaced = 17;
+    SceneWaitSet wait_set = 7;
+    SceneWaitCleared wait_cleared = 8;
+    SceneOfferOpened offer_opened = 9;
+    SceneOfferClosed offer_closed = 10;
+    SceneTableSet table_set = 11;
+    SceneTableCleared table_cleared = 12;
+    SceneTableStep table_step = 13;
+    SceneOfferReplaced offer_replaced = 14;
   }
 }
 
@@ -50,15 +50,9 @@ enum ScenePhase {
   SCENE_PHASE_ENDED = 2;
 }
 
-enum SceneEndingResult {
-  SCENE_ENDING_RESULT_UNSPECIFIED = 0;
-  SCENE_ENDING_RESULT_SUCCESS = 1;
-  SCENE_ENDING_RESULT_FAILURE = 2;
-}
-
 message SceneOutcome {
   string ending = 1;
-  SceneEndingResult result = 2;
+  dnd5e.api.session.v1alpha2.EndingResult result = 2;
   // World tick at the ending, when recorded. Zero is a valid tick.
   optional uint64 at = 3;
 }
@@ -83,17 +77,10 @@ message SceneEnded {
   SceneOutcome outcome = 2;
 }
 
-enum RunSharingMode {
-  RUN_SHARING_MODE_UNSPECIFIED = 0;
-  RUN_SHARING_MODE_OWN = 1;
-  RUN_SHARING_MODE_VIEW = 2;
-  RUN_SHARING_MODE_KNOWLEDGE = 3;
-}
-
 // Descriptive run configuration, never an authorization or personal discovery
 // sharing policy. UNSPECIFIED means not reported, not a default.
 message RunSharing {
-  RunSharingMode mode = 1;
+  dnd5e.api.session.v1alpha1.PartySharing mode = 1;
 }
 
 // Replaces the complete run sharing configuration.
@@ -123,14 +110,6 @@ message SceneMemberExited {
   string exit = 3;
 }
 
-// Arrival is experience only, not a membership or a placement mutation. A cell
-// is supplied only when disclosed; sight and view own subsequent observations.
-message SceneArrival {
-  string id = 1;
-  string kind = 2;
-  dnd5e.api.session.v1alpha2.Position cell = 3;
-}
-
 // A wait is a named, independently disclosed question of timing, not an offer.
 // Its ID is nonempty and unique for its lifetime, even for the same actor.
 message SceneWait {
@@ -150,13 +129,13 @@ message SceneWaitCleared {
 }
 
 // A historical question has its own nonempty ID, unique across offers in this
-// scene, independent of the parent Act and any live selector. Recorded options
-// are disclosed experience, never permission to issue a command.
+// scene, independent of the parent action and any live selector. Recorded
+// options are disclosed experience, never permission to issue a command.
 message SceneOffer {
   string id = 1;
   string actor_id = 2;
   // Correlation only, not identity or authority; may be absent.
-  string parent_act_id = 3;
+  optional string parent_action_id = 3;
   dnd5e.api.session.v1alpha2.ReactionRef choice = 4;
   oneof context {
     SceneReactionContext reaction = 5;
@@ -166,8 +145,8 @@ message SceneOffer {
 
 message SceneReactionContext {
   dnd5e.api.session.v1alpha2.Party mover = 1;
-  dnd5e.api.session.v1alpha2.Position from = 2;
-  dnd5e.api.session.v1alpha2.Position to = 3;
+  dnd5e.api.session.v1alpha1.Position from = 2;
+  dnd5e.api.session.v1alpha1.Position to = 3;
 }
 
 message SceneRollChoiceContext {
@@ -179,7 +158,8 @@ message SceneRollChoiceContext {
 
 // Creates exactly one new offer, not one per parent or actor. A duplicate ID
 // is invalid, not an implicit replacement. Each audience gets only its own
-// disclosed question and context.
+// disclosed question and context. Never disclose an NPC's hidden choices,
+// decision process or undisclosed dice to any recipient.
 message SceneOfferOpened {
   SceneOffer offer = 1;
 }
@@ -215,6 +195,8 @@ enum SceneTablePhase {
 // A complete disclosed table view keyed by authored table ID. It deliberately
 // cannot carry live offers, selectors, private player purses, as_of or a
 // viewer's private move controls. Dice under another seat's cup stay concealed.
+// Only the viewer receives their own watching_next marker; it is history, not
+// authority or an option to move. No NPC decision state is disclosed.
 message SceneTable {
   string id = 1;
   string name = 2;
@@ -230,6 +212,18 @@ message SceneTable {
   repeated dnd5e.api.session.v1alpha2.TableCheat cheats = 12;
   // Availability is independent of the presence of an active hand.
   SceneTablePhase phase = 13;
+  // Absent means not recorded or not disclosed, not false. Never another
+  // seat's marker; leaving the table drops the viewer's marker.
+  optional bool watching_next = 14;
+  // Absent means the disclosed history is unavailable, not known empty.
+  SceneTablePastHands past_hands = 15;
+}
+
+// Read-only complete retained prior disclosed results, newest first. Present
+// with an empty list means that disclosed history is known empty; never
+// reconstruct undisclosed dice.
+message SceneTablePastHands {
+  repeated dnd5e.api.session.v1alpha2.TableHandResult hands = 1;
 }
 
 message SceneTableSeat {
@@ -252,12 +246,15 @@ message SceneTableHandSeat {
   // Only faces disclosed to this recipient; empty while concealed.
   repeated int32 rolled = 3;
   bool done = 4;
-  int32 total = 5;
+  // Absent means not disclosed, not zero.
+  optional int32 total = 5;
   bool under_cup = 6;
 }
 
 // Creates or replaces the entire disclosed table for this ID. Empty nested
-// lists clear those units, absent hand/last_hand clears them.
+// lists clear those units, absent hand/last_hand clears them. Absent
+// watching_next and past_hands replace prior values with unknown, not false or
+// empty; they never import another seat's private facts.
 message SceneTableSet {
   SceneTable table = 1;
 }
@@ -271,7 +268,12 @@ message SceneTableCleared {
 // latter replaces the table for this ID; no second table mutation is applied.
 // The resulting table must be present and its ID must match table_id.
 // Cupped steps never disclose faces; private working is supplied only to its
-// entitled recipient. No step implies a private balance change.
+// entitled recipient. No step implies a private balance change. No hidden
+// choices, concealed dice, or NPC decision process are delivered, including
+// through nested roll fields. Supply roll only if its scalar facts are
+// disclosed; do not use zero for an undisclosed result. Absent optional fields
+// are inapplicable or undisclosed, never inferred; repeated faces and kept contain only disclosed
+// faces, so empty does not assert that no dice existed.
 message SceneTableStep {
   dnd5e.api.session.v1alpha2.Party by = 1;
   string table_id = 2;
@@ -280,20 +282,20 @@ message SceneTableStep {
   string seat_member_id = 4;
   repeated int32 faces = 5;
   repeated int32 kept = 6;
-  bool done = 7;
-  int32 total = 8;
-  int32 amount_copper = 9;
+  optional bool done = 7;
+  optional int32 total = 8;
+  optional int32 amount_copper = 9;
   SceneTable table = 10;
-  bool slow = 11;
+  optional bool slow = 11;
   dnd5e.api.session.v1alpha2.Roll roll = 12;
-  int32 from_face = 13;
-  int32 to_face = 14;
-  int32 die = 15;
+  optional int32 from_face = 13;
+  optional int32 to_face = 14;
+  optional int32 die = 15;
   string spotter_member_id = 16;
   string payee = 17;
-  bool shareable = 18;
+  optional bool shareable = 18;
   string move = 19;
   string method = 20;
-  int32 target = 21;
-  bool met = 22;
+  optional int32 target = 21;
+  optional bool met = 22;
 }

@@ -7,18 +7,19 @@ import "dnd5e/api/session/v1alpha3/scene.proto";
 import "dnd5e/api/session/v1alpha3/world.proto";
 
 // StoryBoundary is an exclusive resume point in this seat's v1alpha3 Story.
-// It must select exactly one case. Beginning means before any personal Act,
-// not the oldest retained Act. An id is nonempty and names a complete group,
-// never a partial run. It is opaque and belongs only to this session, member
-// and contract version; a v1alpha2 cursor is not necessarily a valid boundary.
+// It must select exactly one case. Beginning means before any personal event,
+// not the oldest retained event. after_delivery_id is nonempty and names a
+// complete delivery, never a partial one. It is opaque and belongs only to
+// this session, member and contract version; a v1alpha2 cursor is not
+// necessarily a valid boundary.
 message StoryBoundary {
   oneof position {
     StoryBeginning beginning = 1;
-    string after_id = 2;
+    string after_delivery_id = 2;
   }
 }
 
-// StoryBeginning explicitly identifies the boundary before the first Act.
+// StoryBeginning explicitly identifies the boundary before the first event.
 message StoryBeginning {}
 
 // PersonalSheet is a single recipient's foldable view, not live authority.
@@ -32,12 +33,13 @@ message PersonalSheet {
 }
 
 // Checkpoint is an atomic, consistent read of one seat's sheet and the exact
-// complete Story boundary included in it. The nonempty member must equal
-// sheet.character.member. A fresh checkpoint restores the
-// present; it does not establish that an unavailable interval was replayed.
+// complete Story boundary included in it. The nonempty member_id must equal
+// sheet.character.member. A fresh checkpoint restores the present and allows
+// forward-only replay; it does not reconstruct or establish playback of an
+// unavailable interval.
 message Checkpoint {
-  string session = 1;
-  string member = 2;
+  string session_id = 1;
+  string member_id = 2;
   PersonalSheet sheet = 3;
   StoryBoundary boundary = 4;
 }

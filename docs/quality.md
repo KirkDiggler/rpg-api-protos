@@ -158,6 +158,15 @@ spirit.
 
 ## Newly defined, consumer PR pending
 
+### dnd5e.api.session.v1alpha3.StoryService — B (provisional)
+
+[PR #492](https://github.com/KirkDiggler/rpg-api-protos/pull/492) proposes a
+personal checkpoint and ordered Story with explicit complete-delivery and gap
+boundaries, separating state results from experience cues. The grade is
+provisional: there is no producer or consumer runtime proof of atomic capture,
+disclosure, replay or migration, and a present checkpoint cannot reconstruct an
+unavailable interval. See [Personal StoryService](architecture/components/personal-story-service.md).
+
 ### api.world.WorldService — B+ (provisional)
 
 Three focused RPCs for server-owned access configuration: read, owner-only

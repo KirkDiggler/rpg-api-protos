@@ -16,6 +16,16 @@ shape and consumer drift, it shows up here as a "rough edge."
 
 ## Active work
 
+- **Personal Story v1alpha3** ([PR #492](https://github.com/KirkDiggler/rpg-api-protos/pull/492),
+  [rpg-project#1924](https://github.com/KirkDiggler/rpg-project/issues/1924)) —
+  contract proposal only: a present personal checkpoint plus ordered Story for
+  one player's experience; no producer, client or runtime proof. Its sheet is
+  intended to replace the personal reads `GetKnowledge`, `GetView`, `GetAtlas`,
+  `GetRoster` and `GetWhere` for migrated consumers; the v1alpha1 reads stay
+  until those consumers migrate. Story is forward from a valid boundary; after
+  an unreplayable gap a present checkpoint does not recover the skipped past.
+  See [Personal StoryService](architecture/components/personal-story-service.md).
+
 - **The v1 event stream is deleted (rpg-project#631, E5c c2)** —
   `SessionService.StreamEvents` and `GetStory` leave
   `dnd5e/api/session/v1alpha1`, with `StreamEventsRequest`,
@@ -27,7 +37,8 @@ shape and consumer drift, it shows up here as a "rough edge."
   `KeepRule`) stays in `events.proto` because v1 verb responses still carry
   it, and `StructuralWallOpeningsReplacement` stays in `types.proto` because
   the web reads it as its reveal-patch type. The act stream on v1alpha2
-  `StoryService` is the only story a client reads. Rough edge: the `seq`
+  `StoryService` remains the live client Story while v1alpha3 is a contract
+  proposal. Rough edge: the `seq`
   fields on v1 verb responses and `GetKnowledgeResponse` still describe the
   deleted per-recipient numbering; their producer leaves with the session's
   v1 cursor (rpg-project#631 c4).
@@ -702,6 +713,7 @@ Your read of where we are. See [quality.md](quality.md) for grade + rationale.
 | `api.DiceService` | High — small (3 RPCs), consumed by rpg-api, well-shaped |
 | `api.world.WorldService` | Contract draft — owner setup and delegated builder/player configuration; API/web consumer work tracked by rpg-project#514 and rpg-api#1065; no runtime proof yet |
 | `dnd5e.authoring.AuthoringService` | High (contract) / no consumer yet — REPLACED 2026-08-23 (rpg-project#256): 4 RPCs, answers with the session atlas itself, plus the two ungated registry doors `ListScenarios` (2026-09-04) and `ListWeapons` (rpg-project#448, 2026-09-16) that hand the builder the rulebook's own vocabulary instead of letting the web hold a copy, and `GetMachineWords` (rpg-project#997, 2026-11-19), the engine's machine-words table; the 2026-07-30 `FloorPlan` contract is gone with its server (rpg-api#801). Consumers (rpg-api A, rpg-dnd5e-web W) are queued in the same plan, distinct from the Low-rated services below which have none in flight |
+| `dnd5e.api.session.v1alpha3.StoryService` | Contract proposal — personal checkpoint and ordered Story; runtime capture, disclosure, replay and consumer migration unverified ([PR #492](https://github.com/KirkDiggler/rpg-api-protos/pull/492)) |
 | `dnd5e.session.SessionService` | High (contract) / consumer adoption pending — current explicit Death Save surface is transcribed from released session/v0.54.1; earlier core came from #222/#226 and `GetWhere` from #228. Proto lint/breaking/generation are the contract evidence; API/web runtime acceptance remains follow-on work |
 | `dnd5e.session.presentation.SessionPresentationService` | High (contract) / no consumer yet — new (rpg-api-protos#256, 2026-08-27). Presentation-only live-session dice throw plans: `PublishDiceThrow` + `StreamDiceThrows`, group-shaped bodies/contacts/terminals, server-bound `roller`, intended live/no-replay Redis-backed host in rpg-api. Both consumer issues are already assigned (`rpg-api#852`, `rpg-dnd5e-web#837`), so this is consumer-pending rather than speculative unused proto |
 | `api.EnvironmentService` | Low — defined, not consumed. Generic room shape duplicates encounter Room |

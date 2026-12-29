@@ -58,6 +58,11 @@ rpg-api-protos/
     service.proto                # SessionService — 14 RPCs mirroring the SDK verbs (no Traverse: a walk crosses a doorway; GetWhere answers "where am I"); not yet consumed (rpg-api W2 in flight)
     types.proto                  # Position (double x/y, mirrors spatial.Position), Member, CharacterState, Sighting, AtlasDoorway/Boundary/Region, Lighting, SaveReport, ...
     events.proto                 # Event stream — flat per-recipient envelope + EventKind; no snapshot, GetStory is the resync path
+  dnd5e/api/session/v1alpha3/    # proposed personal checkpoint and ordered Story (rpg-project#1924)
+    story_service.proto         # StoryService — GetCheckpoint, GetStory, StreamEvents; contract only
+    checkpoint.proto            # personal sheet and complete delivery boundary
+    story_event.proto           # ordered StoryEvent envelope; typed results and cues
+    world.proto, character.proto, scene.proto, experience.proto  # personal results and experience
   dnd5e/api/session/presentation/v1alpha1/  # presentation-only live-session dice throw relay (rpg-project#289 / #303); group-shaped, no replay, both consumers assigned
     service.proto                # SessionPresentationService — PublishDiceThrow + StreamDiceThrows; validates/broadcasts shared rigid-body throw plans without carrying outcome authority
   sandbox/api/v1alpha1/

@@ -2,24 +2,27 @@ syntax = "proto3";
 
 package dnd5e.api.session.v1alpha3;
 
+import "dnd5e/api/session/presentation/material/v1alpha1/types.proto";
 import "dnd5e/api/session/v1alpha1/types.proto";
-import "dnd5e/api/session/v1alpha2/act.proto";
 
 // A recipient's historical world, not live authority. The containing
 // checkpoint identifies session, recipient and complete Story boundary. It
 // must be captured consistently with that boundary; this message has no seq.
-// A relayed observation is not the recipient's own knowledge. No hidden
-// source data, current read, collision calculation or selector may fill gaps.
+// Relayed testimony is nonmutating experience only, never a world result.
+// The StoryEvent envelope carries delivery_id and action_id; neither is world
+// authority. No hidden source data, current read, collision calculation or
+// selector may fill gaps.
 //
 // Crosswalk (each listed event is the sole writer of its named unit):
 // atlas -> AtlasReplaced, CellsDiscovered, SecretDiscovered;
 // own_position -> OwnPositionChanged; identities -> IdentityChanged;
-// sights -> SightChange; other_senses -> SenseChange; beliefs -> BeliefChanged;
+// sights -> SightChange; passages -> PassageChanged; activities -> ActivityChanged;
+// other_senses -> SenseChange; beliefs -> BeliefChanged;
 // visible_cells -> VisibilityChanged; props -> PropChanged;
 // doors -> DoorChanged; door_work -> DoorWorkChanged; areas -> AreasChanged;
 // sneaking -> SneakingChanged; watch_zones -> WatchZonesChanged;
 // discovery_sharing -> DiscoverySharingChanged; facts -> FactLearned;
-// faction_stances -> FactionStanceChanged; machines -> MachineStateChanged.
+// faction_stances -> FactionStanceChanged.
 // Walk/Relocate experience and inventory are owned elsewhere. Their bodies
 // must not also write these units; emit the corresponding world result once.
 //
@@ -37,13 +40,13 @@ message WorldSheet {
   WorldAtlas atlas = 1;
   // Absent means no known self position; the origin is a present Position.
   dnd5e.api.session.v1alpha1.Position own_position = 2;
-  repeated dnd5e.api.session.v1alpha1.PublicMemberInfo identities = 3;
+  repeated ObservedIdentity identities = 3;
   repeated SightObservation sights = 4;
   repeated SenseHolding other_senses = 5;
   repeated ObserverBelief beliefs = 6;
   CellSet visible_cells = 7;
   repeated PropObservation props = 8;
-  repeated dnd5e.api.session.v1alpha1.DoorSighting doors = 9;
+  repeated DoorObservation doors = 9;
   repeated DoorWork door_work = 10;
   AreaSet areas = 11;
   // Absent means unsupported or not established, not false.
@@ -54,7 +57,10 @@ message WorldSheet {
   optional bool discovery_sharing = 14;
   repeated string facts = 15;
   repeated FactionStance faction_stances = 16;
-  repeated MachineState machines = 17;
+  // Former draft machine state is diagnostic only; never persist it here.
+  reserved 17;
+  repeated PassageObserved passages = 18;
+  repeated ActivityObservation activities = 19;
 }
 
 // Fixed recipient-permitted geometry only. This is a full atlas, not a live
@@ -103,7 +109,8 @@ message WorldEvent {
     DiscoverySharingChanged discovery_sharing_changed = 16;
     FactLearned fact_learned = 17;
     FactionStanceChanged faction_stance_changed = 18;
-    MachineStateChanged machine_state_changed = 19;
+    PassageChanged passage_changed = 19;
+    ActivityChanged activity_changed = 20;
   }
 }
 
@@ -134,12 +141,31 @@ message OwnPositionChanged {
 }
 message UnknownPosition {}
 
+// A recipient's captured, disclosed visual identity. Never copy a live roster
+// row wholesale: in particular its actual faction is not observer belief.
+// Refs and customization must themselves be disclosed as observed, not resolved
+// from the true creature or hidden template. Mutable visual selections are
+// snapshots, not status records. An absent ref is unknown, not a true default.
+message ObservedIdentity {
+  string subject = 1;
+  dnd5e.api.session.v1alpha1.MemberKind kind = 2;
+  string name = 3;
+  string class_ref = 4;
+  string race_ref = 5;
+  string monster_ref = 6;
+  dnd5e.api.session.v1alpha1.Customization customization = 7;
+  string appearance_ref = 8;
+  string default_activity_ref = 9;
+  repeated dnd5e.api.session.presentation.material.v1alpha1.MaterialChannelAdjustment material_channels = 10;
+  repeated string status_visual_refs = 11;
+}
+
 // Identity is a captured public row, never an unseen later roster read.
-// Key: PublicMemberInfo.id. The full row is replaced or explicitly removed.
+// Key: ObservedIdentity.subject. The full row is replaced or explicitly removed.
 message IdentityChanged {
   string subject = 1;
   oneof result {
-    dnd5e.api.session.v1alpha1.PublicMemberInfo identity = 2;
+    ObservedIdentity identity = 2;
     RemovedIdentity removed = 3;
   }
 }
@@ -172,6 +198,62 @@ message SightChange {
 }
 message RemovedSight {}
 
+// A derived answer for this viewer and subject, captured only while sight is
+// live. Historical testimony is not current authority or permission to act.
+// A live, located sighting requires this unit; it must not exist without one.
+// Passage is required and not UNSPECIFIED. A hold is optional; when present
+// it identifies the nonempty door ID barred against this viewer and its
+// nonempty post-side cells, one for each disclosed crossing.
+// Against is "both", "entering", or "leaving": entering crosses from a
+// holds_side cell to its opposite, leaving reverses it. An empty against means
+// both, as in v1alpha1.Sighting. No hold means no observed hold at this time.
+// On loss of live sight PassageChanged must explicitly remove this entire unit,
+// even if a remembered SightObservation remains. Never infer a hold from memory.
+message PassageObserved {
+  string subject = 1;
+  dnd5e.api.session.v1alpha1.Passage passage = 2;
+  DoorHoldObserved hold = 3;
+}
+message DoorHoldObserved {
+  string door_id = 1;
+  string against = 2;
+  repeated dnd5e.api.session.v1alpha1.Position holds_side = 3;
+}
+message PassageChanged {
+  string subject = 1;
+  oneof result {
+    PassageObserved observation = 2;
+    RemovedPassage removed = 3;
+  }
+}
+message RemovedPassage {}
+
+// A persistent, recipient-observed activity or posture, keyed by subject.
+// This owns the observed status activity; the identity's default activity is
+// the fallback when no overriding activity is held.
+// The content ref names what is visibly happening, not a machine state, AI
+// intent, animation clip or timing. It may be remembered without refreshing
+// from a hidden subject. A present observation requires a nonempty activity_ref,
+// status and confirmed_at; present zero is valid. current_via is empty for a
+// memory. A replacement is complete; removal explicitly clears the held
+// testimony, not necessarily an assertion that the subject is inactive.
+// Transient ActivityPerformed is nonmutating experience and is owned separately.
+message ActivityObservation {
+  string subject = 1;
+  string activity_ref = 2;
+  string status = 3;
+  repeated string current_via = 4;
+  optional uint64 confirmed_at = 5;
+}
+message ActivityChanged {
+  string subject = 1;
+  oneof result {
+    ActivityObservation observation = 2;
+    RemovedActivity removed = 3;
+  }
+}
+message RemovedActivity {}
+
 // Other channels are independently keyed by (subject, channel), not by
 // subject alone. Sight is reserved for SightObservation. Testimony is captured
 // at disclosure time; no raw intel payload or private source bytes cross here.
@@ -185,11 +267,19 @@ message SenseHolding {
   // typed alternative before they can be folded.
   string channel = 2;
   oneof testimony {
-    dnd5e.api.session.v1alpha2.Sound sound = 3;
+    ObservedSound sound = 3;
   }
   string status = 4;
   repeated string current_via = 5;
   optional uint64 confirmed_at = 6;
+}
+
+// Direct equivalent of v1alpha2.Sound using this package's shared Position.
+// Voice follows the v1alpha2 Sound disclosure rule; speech is owned elsewhere.
+message ObservedSound {
+  string kind = 1;
+  dnd5e.api.session.v1alpha1.Position cell = 2;
+  int32 hops = 3;
 }
 message SenseChange {
   string subject = 1;
@@ -262,18 +352,35 @@ message PropChanged {
 message RemovedProp {}
 
 // A structural doorway alone does not establish an observed mutable state.
-// Key: DoorSighting.door.door; replace the complete observation and lock.
+// A recipient's captured door and lock, never a later live read. DoorInfo's
+// lock approaches and DCs are included only when independently disclosed;
+// seeing a locked door does not itself disclose them. confirmed_at is required:
+// present zero is a valid world tick, absence is malformed. Key: door.door.
+// A remembered observation retains its captured, recipient-permitted lock.
+message DoorObservation {
+  dnd5e.api.session.v1alpha1.DoorInfo door = 1;
+  repeated string current_via = 2;
+  string status = 3;
+  optional uint64 confirmed_at = 4;
+}
+
+// Replace or remove the complete observation and lock.
 message DoorChanged {
   string door_id = 1;
   oneof result {
-    dnd5e.api.session.v1alpha1.DoorSighting observation = 2;
+    DoorObservation observation = 2;
     RemovedDoor removed = 3;
   }
 }
 message RemovedDoor {}
 
-// Worker testimony is independent of door state and sight. Idle is a positive
-// observation; removal means no held work testimony, not necessarily idle.
+// Worker testimony is independent of door state and sight. The live source
+// encounter/rollscene.go lockWorkedBy reads another member's open unlock roll
+// window relative to the asking member. That authority alone grants no
+// recipient disclosure: emit this unit only for independently disclosed
+// testimony, captured at the time, never by a later live query. Idle is a
+// positive disclosure, not the absence of an active window; removal means no
+// held testimony, not necessarily idle. Neither grants current permission.
 message DoorWork {
   string door_id = 1;
   oneof state {
@@ -358,28 +465,6 @@ message FactionStanceChanged {
   optional string cause = 4;
 }
 message RemovedFactionStance {}
-
-// One disclosed machine state keyed by subject kind and ID, not a belief and
-// not an instruction to run the machine. Only disclosed states are retained.
-message MachineState {
-  dnd5e.api.session.v1alpha2.Party subject = 1;
-  string state = 2;
-}
-
-// Replaces or removes exactly this subject's state. The result subject must
-// match and the replacement state must be nonempty. From and reason preserve
-// only disclosed transition experience; absence is not inferred from the
-// previous state or a hidden cause. No duplicate experience cue mutates this.
-message MachineStateChanged {
-  dnd5e.api.session.v1alpha2.Party subject = 1;
-  oneof result {
-    MachineState state = 2;
-    RemovedMachineState removed = 3;
-  }
-  optional string from = 4;
-  optional string reason = 5;
-}
-message RemovedMachineState {}
 
 // Learn once as a set, but repeated disclosed speech remains separate
 // experience. The fact ref is nonempty and recipient-disclosed.

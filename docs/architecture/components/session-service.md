@@ -1,7 +1,7 @@
 ---
 name: SessionService
 description: D&D 5e session contract (v1alpha1) — the wire transcription of the toolkit's session package; one map, no rooms on the seam; the surface that replaces the v1alpha2 encounter stack
-updated: 2026-10-05
+updated: 2026-12-30
 confidence: high for released SDK transcriptions and generated contract shape; existing API/web consumers; room discovery and mutable-prop/door memory require runtime adoption
 ---
 
@@ -755,8 +755,11 @@ provider persistence, Studio controls or renderer integration.
 ## Public roster customization
 
 `PublicMemberInfo.customization = 7` remains the public identity shelf and now
-projects `Customization.hair = 1` and `Customization.outfit = 2` with the same
-neutral customization messages used by character creation. Customization
+projects `Customization.hair = 1`, `Customization.outfit = 2` and
+`Customization.body_ref = 3` with the same semantics as character creation.
+An empty body reference preserves the original default; a nonempty string
+selects a cosmetic variant. This player choice is not the authored NPC
+`PublicMemberInfo.appearance_ref = 9`. Customization
 belongs beside public name/body identity: peers may render the hair and outfit
 intent a member chose, while hit points, ability scores, inventory, features,
 conditions, resources, and all other sheet/rules data remain behind the

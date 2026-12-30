@@ -1,7 +1,7 @@
 ---
 name: Shared types (customization, common, enums, choices, equipment_types)
 description: D&D 5e cross-service types — visual customization, ability scores, validation, choices, conditions, enums, equipment data
-updated: 2026-09-03
+updated: 2026-12-30
 confidence: high — shared PlacementOffset verified by schema and generated Go/TypeScript compilation; remaining inventory last audited 2026-05-02
 ---
 
@@ -36,6 +36,12 @@ messages used by both surfaces:
 A `style_ref` is provider-owned opaque identity, never a filesystem or asset
 path. The package deliberately carries no catalog/profile paths and no
 race-, class-, or asset-pack-specific vocabulary.
+
+The containing `Appearance` (tag 7) and public roster `Customization` (tag 3)
+carry the same `string body_ref`. Empty keeps the original body default. A
+nonempty reference is a provider-owned cosmetic variant, not a path, a rule,
+or a restriction on other slots. The v1alpha3 observation carries this value
+only as observed, never inferred from a newer live character.
 
 ### Presence contract
 

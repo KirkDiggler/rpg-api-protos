@@ -839,6 +839,10 @@ message Customization {
   // Provider-neutral class-outfit color intent. Absent channels preserve the
   // provider's authored channel.
   dnd5e.api.customization.v1alpha1.OutfitCustomization outfit = 2;
+
+  // Public cosmetic body variant, as in character Appearance. Empty preserves
+  // the original provider default. This is an opaque reference, not a path.
+  string body_ref = 3;
 }
 
 // MemberOutcome is where a member stood when something closed around them.

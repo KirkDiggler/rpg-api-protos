@@ -1,7 +1,7 @@
 ---
 name: CharacterService
 description: D&D 5e character creation, draft lifecycle, equipment management, and reference data
-updated: 2026-09-16
+updated: 2026-12-30
 confidence: high — verified by reading dnd5e/api/v1alpha1/character.proto end-to-end
 ---
 
@@ -93,7 +93,7 @@ draft so the client can re-render without a separate `Get`.
 | `UpdateBackground` | Background |
 | `UpdateAbilityScores` | AbilityScores |
 | `UpdateSkills` | Skill proficiencies |
-| `UpdateAppearance` | Appearance with neutral hair and outfit customization intent |
+| `UpdateAppearance` | Appearance with independent body, hair and outfit intent |
 
 ### Validation and finalization (3 RPCs)
 
@@ -204,10 +204,14 @@ features, proficiencies, hit points, etc.
 
 `Appearance` keeps the established character/draft envelope, retaining the four
 legacy color fields at tags 1–4 and adding provider-neutral customization:
-`HairCustomization hair = 5` and `OutfitCustomization outfit = 6`. The legacy
+`HairCustomization hair = 5`, `OutfitCustomization outfit = 6` and
+`string body_ref = 7`. The legacy
 fields keep their original names and wire numbers, but are deprecated and inert;
 they remain deprecated rather than reserved for compatibility, and must not be
 used to reactivate the old color behavior.
+
+`body_ref` has no presence. Empty preserves the original body default; nonempty
+selects an opaque cosmetic variant independent of hair, outfit and rules.
 
 Presence is intentional:
 

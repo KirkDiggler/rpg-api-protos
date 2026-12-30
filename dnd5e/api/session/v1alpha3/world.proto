@@ -263,15 +263,39 @@ message RemovedActivity {}
 // missing testimony is a replay gap, never a guessed sighting or no-op.
 message SenseHolding {
   string subject = 1;
-  // "hearing" identifies sound testimony; other channels require a supported
-  // typed alternative before they can be folded.
+  // "hearing" identifies sound or remembered_sound; "deeds" identifies deed.
+  // subject is a stable recipient-local holding key, not necessarily a member
+  // ID. It must never encode an undisclosed actor, target or source. Keep
+  // separate keys for voices held at different loudness levels.
   string channel = 2;
   oneof testimony {
+    // Existing heard testimony with a disclosed hop count, including zero.
     ObservedSound sound = 3;
+    ObservedDeed deed = 7;
+    RememberedSound remembered_sound = 8;
   }
   string status = 4;
   repeated string current_via = 5;
   optional uint64 confirmed_at = 6;
+}
+
+// The witness's remembered attempt, not the resolution, motive or reaction
+// to it. A hit and a miss can leave the same deed. Never recover an omitted
+// party from a later sighting. The holding's confirmed_at owns the timestamp.
+message ObservedDeed {
+  string verb = 1;
+  optional string actor_id = 2;
+  optional string target_id = 3;
+  dnd5e.api.session.v1alpha1.Position cell = 4;
+}
+
+// A sound retained without the occurrence's distance. Missing distance is not
+// zero rooms. Loudness is the disclosed channel word (e.g. speak or shout),
+// absent if not reported. Neither this nor ObservedSound names a maker.
+message RememberedSound {
+  string kind = 1;
+  dnd5e.api.session.v1alpha1.Position cell = 2;
+  optional string loudness = 3;
 }
 
 // Direct equivalent of v1alpha2.Sound using this package's shared Position.

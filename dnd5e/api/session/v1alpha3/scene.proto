@@ -140,7 +140,35 @@ message SceneOffer {
   oneof context {
     SceneReactionContext reaction = 5;
     SceneRollChoiceContext roll = 6;
+    // A non-movement interruption with no disclosed die, e.g. a reaction
+    // before a swing. Never invent a landing or a zero roll to fill it.
+    SceneInterruptContext interrupt = 8;
   }
+  // Absent means no historical display was captured. A present display with
+  // no options is a plain accept/pass question, not a missing menu.
+  SceneOfferDisplay display = 7;
+}
+
+message SceneInterruptContext {
+  // Only parties and wording disclosed with this interruption, when known.
+  dnd5e.api.session.v1alpha2.Party actor = 1;
+  dnd5e.api.session.v1alpha2.Party target = 2;
+  optional string label = 3;
+}
+
+// The offered terms, not what was paid. Changes in balances require their
+// own owner results. Never copy a Declaration, availability or selector.
+message SceneOfferDisplay {
+  dnd5e.api.session.v1alpha1.ActionInformation information = 1;
+  repeated dnd5e.api.session.v1alpha1.CostComponent cost = 2;
+  repeated SceneOfferOption options = 3;
+}
+
+// Authored display order is significant. Identical labels remain distinct by
+// position. No live option ID is needed to replay the choice.
+message SceneOfferOption {
+  string label = 1;
+  string description = 2;
 }
 
 message SceneReactionContext {
@@ -184,6 +212,10 @@ enum SceneOfferCloseReason {
 message SceneOfferClosed {
   string offer_id = 1;
   SceneOfferCloseReason reason = 2;
+  // Zero-based index in the last disclosed display for this offer, including
+  // any replacement. Present only when a menu choice was disclosed as taken;
+  // it must be in range. Absent never implies selection of the first option.
+  optional uint32 selected_option_index = 3;
 }
 
 enum SceneTablePhase {

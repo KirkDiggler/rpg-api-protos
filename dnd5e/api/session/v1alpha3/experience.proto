@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package dnd5e.api.session.v1alpha3;
 
+import "dnd5e/api/session/v1alpha1/service.proto";
 import "dnd5e/api/session/v1alpha1/types.proto";
 import "dnd5e/api/session/v1alpha2/act.proto";
 import "dnd5e/api/session/v1alpha3/world.proto";
@@ -83,6 +84,11 @@ message ExperienceEvent {
     ActivityPerformed activity_performed = 29;
     SharedObservation shared_observation = 30;
     ArrivalExperience arrival = 31;
+    WalkStoppedExperience walk_stopped = 32;
+    LootInspection loot_inspection = 33;
+    VendorDisplay vendor_display = 34;
+    TradeReceipt trade_receipt = 35;
+    TableChoicesShown table_choices_shown = 36;
   }
 }
 
@@ -199,6 +205,63 @@ message ScreenExperience {
 message ActivityPerformed {
   dnd5e.api.session.v1alpha2.Party subject = 1;
   dnd5e.api.session.v1alpha2.ActivityCue cue = 2;
+}
+
+// Only the walker's own seat gets this early stop, even with zero successful
+// landings. It is not a pause or a movement result.
+// A witness may receive BarredExperience without
+// receiving the walker's explanation. No private cause or unwalked route.
+message WalkStoppedExperience {
+  dnd5e.api.session.v1alpha2.Party mover = 1;
+  optional string explanation = 2;
+}
+
+// Private disclosures are occurrences, not proof of rendering, durable panel
+// state or permission to act. Record each deliberate look, even a repeated or
+// empty one. A transport retry or passive refresh is not another look. Never
+// populate perceived.via for LootInspection, VendorDisplay, TradeReceipt or
+// TableChoicesShown. These four bodies are for the requesting seat only.
+//
+// A successful inspection is not LootAct. A looter may take nothing. Rows
+// retain the order, counts and already-owned markers shown to this viewer.
+message LootInspection {
+  dnd5e.api.session.v1alpha2.Party target = 1;
+  repeated dnd5e.api.session.v1alpha1.LootItem items = 2;
+  repeated dnd5e.api.session.v1alpha1.LootHeld held = 3;
+}
+
+// The complete stock shown on opening a shop or as the disclosed result of
+// a trade. Empty stock is meaningful. No live NPC policy or capabilities.
+message VendorDisplay {
+  string vendor_id = 1;
+  string display_name = 2;
+  repeated dnd5e.api.session.v1alpha1.VendorStockEntry stock = 3;
+}
+
+// The completed exchange from the viewer's perspective. A price quote is not
+// a receipt. These lines never update the sheet: inventory and purse results
+// are independently required. Do not copy an unverified request.
+message TradeReceipt {
+  string vendor_id = 1;
+  dnd5e.api.session.v1alpha1.TradeOffer gave = 2;
+  dnd5e.api.session.v1alpha1.TradeOffer received = 3;
+}
+
+// Choices actually disclosed to this viewer, in display order. Not a table
+// snapshot, a server timer, an automatic nudge or a list of command arms.
+message TableChoicesShown {
+  string table_id = 1;
+  repeated TableChoiceDisplay choices = 2;
+}
+
+message TableChoiceDisplay {
+  string move = 1;
+  optional string skill = 2;
+  optional int32 uses_left = 3;
+  optional int32 minimum_picks = 4;
+  // Only the viewer's disclosed piece indices and face choices.
+  repeated int32 pieces = 5;
+  repeated int32 faces = 6;
 }
 
 message BarredExperience {

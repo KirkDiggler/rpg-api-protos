@@ -26,6 +26,27 @@ message CharacterSheet {
   repeated CharacterPool pools = 9;
   CharacterBudget budget = 10;
   CharacterClock clock = 11;
+  // Absent in older seeds means unavailable, never level zero or no features.
+  CharacterProfile profile = 12;
+}
+
+// Owner-only display at this cut. This is not a build recipe or a level-up
+// offer. Do not infer level from XP, or base speed from remaining movement.
+// A present profile carries a positive level, base speed and the complete
+// ordered list of disclosed features. Unreported proficiency stays absent.
+message CharacterProfile {
+  int32 level = 1;
+  int32 base_speed_feet = 2;
+  optional int32 proficiency_bonus = 3;
+  repeated CharacterFeature features = 4;
+}
+
+message CharacterFeature {
+  CharacterRef ref = 1;
+  string name = 2;
+  string detail = 3;
+  // Display link to a disclosed pool, not a second copy of its balance.
+  CharacterPoolId resource = 4;
 }
 
 // Complete resulting health, not damage to subtract. Zero is a real value.
@@ -211,10 +232,17 @@ message CharacterEvent {
     CharacterHandoff handoff = 14;
     CharacterRoundReplaced round_replaced = 15;
     CharacterWorldResumed world_resumed = 16;
+    CharacterProfileReplaced profile_replaced = 17;
   }
 }
 
 // Each value below is required, even if every scalar within it is zero.
+// Replaces only profile, including an empty feature list. Emit any resulting
+// HP, pool, equipment or other changes under their own result bodies.
+message CharacterProfileReplaced {
+  CharacterProfile value = 1;
+}
+
 message CharacterHealthReplaced {
   CharacterHealth value = 1;
 }

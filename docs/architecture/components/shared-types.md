@@ -37,6 +37,12 @@ A `style_ref` is provider-owned opaque identity, never a filesystem or asset
 path. The package deliberately carries no catalog/profile paths and no
 race-, class-, or asset-pack-specific vocabulary.
 
+The containing `Appearance` (tag 7) and public roster `Customization` (tag 3)
+carry the same `string body_ref`. Empty keeps the original body default. A
+nonempty reference is a provider-owned cosmetic variant, not a path, a rule,
+or a restriction on other slots. The v1alpha3 observation carries this value
+only as observed, never inferred from a newer live character.
+
 ### Presence contract
 
 | Location | Absent | Present |

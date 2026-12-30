@@ -93,7 +93,7 @@ draft so the client can re-render without a separate `Get`.
 | `UpdateBackground` | Background |
 | `UpdateAbilityScores` | AbilityScores |
 | `UpdateSkills` | Skill proficiencies |
-| `UpdateAppearance` | Appearance with neutral hair and outfit customization intent |
+| `UpdateAppearance` | Appearance with independent body, hair and outfit intent |
 
 ### Validation and finalization (3 RPCs)
 
@@ -204,7 +204,8 @@ features, proficiencies, hit points, etc.
 
 `Appearance` keeps the established character/draft envelope, retaining the four
 legacy color fields at tags 1–4 and adding provider-neutral customization:
-`HairCustomization hair = 5` and `OutfitCustomization outfit = 6`. The legacy
+`HairCustomization hair = 5`, `OutfitCustomization outfit = 6` and
+`string body_ref = 7`. The legacy
 fields keep their original names and wire numbers, but are deprecated and inert;
 they remain deprecated rather than reserved for compatibility, and must not be
 used to reactivate the old color behavior.
@@ -213,6 +214,7 @@ Presence is intentional:
 
 | Field | Absent | Present |
 |---|---|---|
+| `Appearance.body_ref` | Original body default | Opaque cosmetic variant, empty means default; independent of hair, outfit and rules |
 | `Appearance.hair` | Use all provider hair defaults | Read the nested hair intent |
 | `HairCustomization.scalp` / `.facial_hair` | Use that provider default | `style_ref` selects an opaque provider-owned style; `none` explicitly removes it; a missing oneof arm is semantically invalid |
 | `HairCustomization.color_srgb` | Use provider color | Packed sRGB `0xRRGGBB` |

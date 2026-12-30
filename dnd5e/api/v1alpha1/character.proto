@@ -326,6 +326,10 @@ message Appearance {
   // Provider-neutral class-outfit color intent. Absent channels preserve the
   // provider's authored channel.
   dnd5e.api.customization.v1alpha1.OutfitCustomization outfit = 6;
+
+  // Opaque cosmetic body variant, never an asset path. Empty preserves the
+  // original provider default. Independent of hair, outfit and rules.
+  string body_ref = 7;
 }
 
 // Ability modifiers calculated from scores

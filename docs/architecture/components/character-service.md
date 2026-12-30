@@ -1,7 +1,7 @@
 ---
 name: CharacterService
 description: D&D 5e character creation, draft lifecycle, equipment management, and reference data
-updated: 2026-09-16
+updated: 2026-12-30
 confidence: high — verified by reading dnd5e/api/v1alpha1/character.proto end-to-end
 ---
 
@@ -210,11 +210,13 @@ fields keep their original names and wire numbers, but are deprecated and inert;
 they remain deprecated rather than reserved for compatibility, and must not be
 used to reactivate the old color behavior.
 
+`body_ref` has no presence. Empty preserves the original body default; nonempty
+selects an opaque cosmetic variant independent of hair, outfit and rules.
+
 Presence is intentional:
 
 | Field | Absent | Present |
 |---|---|---|
-| `Appearance.body_ref` | Original body default | Opaque cosmetic variant, empty means default; independent of hair, outfit and rules |
 | `Appearance.hair` | Use all provider hair defaults | Read the nested hair intent |
 | `HairCustomization.scalp` / `.facial_hair` | Use that provider default | `style_ref` selects an opaque provider-owned style; `none` explicitly removes it; a missing oneof arm is semantically invalid |
 | `HairCustomization.color_srgb` | Use provider color | Packed sRGB `0xRRGGBB` |

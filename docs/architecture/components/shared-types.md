@@ -1,7 +1,7 @@
 ---
 name: Shared types (customization, common, enums, choices, equipment_types)
 description: D&D 5e cross-service types — visual customization, ability scores, validation, choices, conditions, enums, equipment data
-updated: 2026-09-03
+updated: 2026-12-30
 confidence: high — shared PlacementOffset verified by schema and generated Go/TypeScript compilation; remaining inventory last audited 2026-05-02
 ---
 

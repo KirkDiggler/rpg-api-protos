@@ -304,7 +304,7 @@ message Character {
 //
 // The legacy color fields at tags 1–4 are retained for source and wire
 // compatibility. They are deprecated and inert; clients must not use them.
-// Active customization is expressed through the provider-neutral messages
+// Active customization is expressed through the provider-neutral fields
 // below. The toolkit owns semantic validation and public projection; the API
 // converts and delegates.
 message Appearance {
